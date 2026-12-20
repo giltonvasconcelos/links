@@ -1,0 +1,147 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Gilton Vasconcelos — projetos e links</title>
+<meta name="description" content="Psicanalista, servidor público e educador digital. Cursos gratuitos, diagnóstico, clínica e conteúdo — tudo num só lugar.">
+<style>
+  :root{
+    --navy:#0B1F3A; --navy2:#12294D; --gold:#C9A227; --gold2:#E3C766;
+    --ink:#F4F7FC; --muted:#A9BCD6; --card:#FFFFFF; --cardink:#14233D; --cardmuted:#5B6B84;
+    --radius:18px;
+  }
+  *{box-sizing:border-box; margin:0; padding:0;}
+  body{
+    font-family:-apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+    background:radial-gradient(120% 60% at 50% 0%, #16305A 0%, var(--navy) 55%, #071528 100%);
+    color:var(--ink); min-height:100vh; padding:28px 18px 40px;
+  }
+  .wrap{max-width:520px; margin:0 auto;}
+  header{text-align:center; margin-bottom:8px;}
+  .foto{
+    width:104px; height:104px; border-radius:50%; object-fit:cover;
+    border:3px solid var(--gold); box-shadow:0 6px 24px rgba(0,0,0,.45);
+  }
+  h1{font-size:1.55rem; margin-top:14px; letter-spacing:.2px;}
+  .tagline{color:var(--muted); font-size:.98rem; margin-top:5px;}
+  .slogan{color:var(--gold2); font-size:.92rem; margin-top:9px; font-style:italic;}
+  .fontbar{display:flex; justify-content:flex-end; gap:6px; margin:14px 0 2px;}
+  .fontbar button{
+    background:var(--navy2); color:var(--ink); border:1px solid #2A4A7F; border-radius:10px;
+    padding:5px 12px; font-size:.9rem; cursor:pointer;
+  }
+  h2{
+    font-size:.8rem; letter-spacing:.22em; text-transform:uppercase; color:var(--gold2);
+    margin:26px 4px 10px; font-weight:700;
+  }
+  a.card{
+    display:flex; align-items:center; gap:14px; text-decoration:none;
+    background:var(--card); color:var(--cardink); border-radius:var(--radius);
+    padding:16px 18px; margin-bottom:12px; box-shadow:0 4px 16px rgba(0,0,0,.28);
+    transition:transform .12s ease;
+  }
+  a.card:active{transform:scale(.985);}
+  a.card.destaque{
+    background:linear-gradient(135deg, #F6E27A 0%, var(--gold) 55%, #A8841C 100%);
+    color:#231A02;
+  }
+  .ico{
+    flex:0 0 44px; width:44px; height:44px; border-radius:12px; display:flex;
+    align-items:center; justify-content:center; font-size:1.3rem;
+    background:#EFF4FB;
+  }
+  a.card.destaque .ico{background:rgba(255,255,255,.35);}
+  .txt{flex:1; min-width:0;}
+  .txt b{display:block; font-size:1.02rem; line-height:1.25;}
+  .txt span{display:block; font-size:.87rem; color:var(--cardmuted); margin-top:2px; line-height:1.35;}
+  a.card.destaque .txt span{color:#5C4A08;}
+  .seta{color:var(--gold); font-size:1.15rem; font-weight:700;}
+  a.card.destaque .seta{color:#231A02;}
+  footer{text-align:center; color:var(--muted); font-size:.82rem; margin-top:30px; line-height:1.5;}
+  footer a{color:var(--gold2); text-decoration:none;}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <img class="foto" src="https://github.com/giltonvasconcelos.png" alt="Foto de Gilton Vasconcelos">
+    <h1>Gilton Vasconcelos</h1>
+    <p class="tagline">Psicanalista · Servidor público · Educação digital</p>
+    <p class="slogan">“Pronto para te ajudar a sair da sua própria caixa”</p>
+  </header>
+
+  <div class="fontbar" aria-label="Tamanho da letra">
+    <button id="aMenos" type="button">A−</button>
+    <button id="aMais" type="button">A+</button>
+  </div>
+
+  <h2>Comece por aqui</h2>
+  <a class="card destaque" href="https://docs.google.com/forms/d/e/1FAIpQLScAVtgCeJxVtZEE3T0UmGmUAP3x683K-uWr3iRER43Ae0QoAg/viewform">
+    <span class="ico">📋</span>
+    <span class="txt"><b>Diagnóstico gratuito + guia essencial</b><span>Responda em poucos minutos e receba o e-book de Competências Digitais</span></span>
+    <span class="seta">›</span>
+  </a>
+  <a class="card" href="https://muse.ai/s/e-book-competencias-digitais-025227c5-ca6xqxy1xmi5vg/9hwSFRyHN3ai4dUSZ6OF9QIBMkIjFyXcWDtXQfa6jgg">
+    <span class="ico">📖</span>
+    <span class="txt"><b>E-book interativo</b><span>Guia essencial com perguntas que você responde tocando</span></span>
+    <span class="seta">›</span>
+  </a>
+
+  <h2>Cursos e capacitação</h2>
+  <a class="card" href="https://giltonvasconcelos.github.io/plataforma-cursos/#/curso/competencias-digitais-servico-publico">
+    <span class="ico">🎓</span>
+    <span class="txt"><b>Curso Competências Digitais</b><span>30 horas · 100% on-line · gratuito · com certificado</span></span>
+    <span class="seta">›</span>
+  </a>
+  <a class="card" href="https://giltonvasconcelos.github.io/plataforma-cursos/">
+    <span class="ico">💻</span>
+    <span class="txt"><b>Plataforma de cursos</b><span>Catálogo completo e sua área de estudos</span></span>
+    <span class="seta">›</span>
+  </a>
+  <a class="card" href="https://giltonvasconcelos.github.io/Guia-Digital-Servico-Publico/">
+    <span class="ico">🧭</span>
+    <span class="txt"><b>Guia Digital do Serviço Público</b><span>Manual completo para consultar no dia a dia</span></span>
+    <span class="seta">›</span>
+  </a>
+
+  <h2>Psicanálise</h2>
+  <a class="card" href="https://giltonvasconcelos.github.io/amorepsicanalise/">
+    <span class="ico">🛋️</span>
+    <span class="txt"><b>Amor e Psicanálise</b><span>Clínica on-line e presencial · primeira sessão gratuita de 30 min</span></span>
+    <span class="seta">›</span>
+  </a>
+  <a class="card" href="https://www.instagram.com/gilton__vasconcelos/">
+    <span class="ico">📷</span>
+    <span class="txt"><b>Instagram</b><span>Conteúdo de psicanálise e saúde mental toda semana</span></span>
+    <span class="seta">›</span>
+  </a>
+
+  <h2>Contato</h2>
+  <a class="card" href="https://wa.me/558799611889">
+    <span class="ico">💬</span>
+    <span class="txt"><b>WhatsApp</b><span>Fale comigo diretamente</span></span>
+    <span class="seta">›</span>
+  </a>
+  <a class="card" href="https://giltonvasconcelos.github.io/amorepsicanalise/">
+    <span class="ico">✉️</span>
+    <span class="txt"><b>Formulário de contato</b><span>Pelo site Amor e Psicanálise</span></span>
+    <span class="seta">›</span>
+  </a>
+
+  <footer>
+    Triunfo · Pernambuco<br>
+    <a href="https://github.com/giltonvasconcelos">GitHub</a> · <a href="https://www.linkedin.com/in/gilton-vasconcelos/">LinkedIn</a>
+  </footer>
+</div>
+<script>
+  var tam = 100;
+  document.getElementById('aMais').addEventListener('click', function(){
+    tam = Math.min(130, tam + 10); document.documentElement.style.fontSize = tam + '%';
+  });
+  document.getElementById('aMenos').addEventListener('click', function(){
+    tam = Math.max(85, tam - 10); document.documentElement.style.fontSize = tam + '%';
+  });
+</script>
+</body>
+</html>
