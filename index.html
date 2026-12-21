@@ -178,5 +178,32 @@
     tam = Math.max(85, tam - 10); document.documentElement.style.fontSize = tam + '%';
   });
 </script>
+<script>
+// Saída do navegador interno do Instagram/Facebook (Android):
+// links externos abrem no navegador do celular, na página do destino.
+// Fora desses aplicativos (ou no iPhone), os links funcionam normalmente.
+(function () {
+  var ua = navigator.userAgent || "";
+  var dentroDoApp = /Instagram|FBAN|FBAV|FB_IAB/i.test(ua);
+  var android = /Android/i.test(ua);
+  if (!dentroDoApp || !android) return;
+  document.addEventListener("click", function (e) {
+    var a = e.target.closest ? e.target.closest("a[href]") : null;
+    if (!a) return;
+    var url;
+    try { url = new URL(a.href); } catch (err) { return; }
+    if (url.protocol !== "https:" && url.protocol !== "http:") return;
+    // WhatsApp e Instagram já abrem nos próprios aplicativos
+    if (/(^|\.)wa\.me$|(^|\.)whatsapp\.com$|(^|\.)instagram\.com$/i.test(url.hostname)) return;
+    e.preventDefault();
+    var destino = url.href;
+    var intent = "intent://" + url.host + url.pathname + url.search + url.hash +
+      "#Intent;scheme=" + url.protocol.replace(":", "") +
+      ";package=com.android.chrome" +
+      ";S.browser_fallback_url=" + encodeURIComponent(destino) + ";end";
+    window.location.href = intent;
+  });
+})();
+</script>
 </body>
 </html>
