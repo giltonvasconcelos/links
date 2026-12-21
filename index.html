@@ -58,6 +58,18 @@
   a.card.destaque .txt span{color:#5C4A08;}
   .seta{color:var(--gold); font-size:1.15rem; font-weight:700;}
   a.card.destaque .seta{color:#231A02;}
+  .embreve{
+    display:flex; align-items:center; gap:14px;
+    background:rgba(255,255,255,.08); color:var(--ink); border:1px dashed #2A4A7F;
+    border-radius:var(--radius); padding:16px 18px; margin-bottom:12px;
+  }
+  .embreve .ico{background:rgba(255,255,255,.08);}
+  .embreve .txt span{color:var(--muted);}
+  .selo{
+    flex:0 0 auto; font-size:.72rem; font-weight:700; letter-spacing:.08em;
+    text-transform:uppercase; color:var(--gold2); border:1px solid var(--gold);
+    border-radius:999px; padding:4px 10px;
+  }
   footer{text-align:center; color:var(--muted); font-size:.82rem; margin-top:30px; line-height:1.5;}
   footer a{color:var(--gold2); text-decoration:none;}
 </style>
@@ -76,7 +88,39 @@
     <button id="aMais" type="button">A+</button>
   </div>
 
-  <h2>Comece por aqui</h2>
+  <h2>Psicanálise &amp; Social</h2>
+  <a class="card destaque" href="https://giltonvasconcelos.github.io/amorepsicanalise/">
+    <span class="ico">🛋️</span>
+    <span class="txt"><b>Amor e Psicanálise</b><span>Clínica on-line e presencial · primeira sessão gratuita de 30 min</span></span>
+    <span class="seta">›</span>
+  </a>
+  <a class="card" href="https://giltonvasconcelos.github.io/amorepsicanalise/projeto-social.html">
+    <span class="ico">🤝</span>
+    <span class="txt"><b>Projeto Psicanálise Social</b><span>Conheça o projeto: escuta e grupos para adolescentes em vulnerabilidade</span></span>
+    <span class="seta">›</span>
+  </a>
+  <a class="card" href="https://www.instagram.com/gilton__vasconcelos/">
+    <span class="ico">📷</span>
+    <span class="txt"><b>Instagram</b><span>Conteúdo de psicanálise e saúde mental toda semana</span></span>
+    <span class="seta">›</span>
+  </a>
+  <div class="embreve">
+    <span class="ico">📚</span>
+    <span class="txt"><b>Livro “O Sistema Emocional Humano”</b><span>Em revisão final — lançamento previsto para 2027</span></span>
+    <span class="selo">Em breve</span>
+  </div>
+  <div class="embreve">
+    <span class="ico">📖</span>
+    <span class="txt"><b>E-books de saúde mental</b><span>Série em produção</span></span>
+    <span class="selo">Em breve</span>
+  </div>
+  <div class="embreve">
+    <span class="ico">🎙️</span>
+    <span class="txt"><b>Podcast “Conexões: O Inconsciente no Dia a Dia”</b><span>Episódios em produção</span></span>
+    <span class="selo">Em breve</span>
+  </div>
+
+  <h2>Tecnologia &amp; Desenvolvimento</h2>
   <a class="card destaque" href="https://docs.google.com/forms/d/e/1FAIpQLScAVtgCeJxVtZEE3T0UmGmUAP3x683K-uWr3iRER43Ae0QoAg/viewform">
     <span class="ico">📋</span>
     <span class="txt"><b>Diagnóstico gratuito + guia essencial</b><span>Responda em poucos minutos e receba o e-book de Competências Digitais</span></span>
@@ -87,38 +131,29 @@
     <span class="txt"><b>E-book interativo</b><span>Guia essencial com perguntas que você responde tocando</span></span>
     <span class="seta">›</span>
   </a>
-
-  <h2>Cursos e capacitação</h2>
-  <a class="card" href="https://giltonvasconcelos.github.io/plataforma-cursos/#/curso/competencias-digitais-servico-publico">
-    <span class="ico">🎓</span>
-    <span class="txt"><b>Curso Competências Digitais</b><span>30 horas · 100% on-line · gratuito · com certificado</span></span>
-    <span class="seta">›</span>
-  </a>
-  <a class="card" href="https://giltonvasconcelos.github.io/plataforma-cursos/">
-    <span class="ico">💻</span>
-    <span class="txt"><b>Plataforma de cursos</b><span>Catálogo completo e sua área de estudos</span></span>
-    <span class="seta">›</span>
-  </a>
   <a class="card" href="https://giltonvasconcelos.github.io/Guia-Digital-Servico-Publico/">
     <span class="ico">🧭</span>
     <span class="txt"><b>Guia Digital do Serviço Público</b><span>Manual completo para consultar no dia a dia</span></span>
     <span class="seta">›</span>
   </a>
-
-  <h2>Psicanálise</h2>
-  <a class="card" href="https://giltonvasconcelos.github.io/amorepsicanalise/">
-    <span class="ico">🛋️</span>
-    <span class="txt"><b>Amor e Psicanálise</b><span>Clínica on-line e presencial · primeira sessão gratuita de 30 min</span></span>
-    <span class="seta">›</span>
-  </a>
-  <a class="card" href="https://www.instagram.com/gilton__vasconcelos/">
-    <span class="ico">📷</span>
-    <span class="txt"><b>Instagram</b><span>Conteúdo de psicanálise e saúde mental toda semana</span></span>
-    <span class="seta">›</span>
-  </a>
+  <div class="embreve">
+    <span class="ico">🎓</span>
+    <span class="txt"><b>Curso Competências Digitais</b><span>30 horas · 100% on-line · gratuito · com certificado — inscrições em breve</span></span>
+    <span class="selo">Em breve</span>
+  </div>
+  <div class="embreve">
+    <span class="ico">💻</span>
+    <span class="txt"><b>Plataforma de cursos</b><span>Catálogo e área de estudos — abertura em breve</span></span>
+    <span class="selo">Em breve</span>
+  </div>
+  <div class="embreve">
+    <span class="ico">👵</span>
+    <span class="txt"><b>Autonomia Digital 60+</b><span>Letramento digital para idosos — em validação</span></span>
+    <span class="selo">Em breve</span>
+  </div>
 
   <h2>Contato</h2>
-  <a class="card" href="https://wa.me/558799611889">
+  <a class="card" href="https://wa.me/5587999611889">
     <span class="ico">💬</span>
     <span class="txt"><b>WhatsApp</b><span>Fale comigo diretamente</span></span>
     <span class="seta">›</span>
