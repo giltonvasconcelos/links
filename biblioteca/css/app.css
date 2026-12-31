@@ -87,7 +87,8 @@ html[data-theme=escuro] .erro{color:#F0A8B5}
 @media(max-width:560px){.modal-instalar-fundo{place-items:end stretch;padding:.7rem}.modal-instalar .botoes{flex-direction:column}}
 
 /* Barra de acessibilidade + player de voz */
-.barra-acess{position:sticky;top:112px;z-index:14;background:var(--superficie);border:2px solid var(--borda);border-radius:18px;padding:.6rem .7rem;margin-bottom:1rem;font-family:Arial,sans-serif}
+.barra-acess{position:sticky;top:112px;z-index:14;transition:transform .35s ease,opacity .35s ease;will-change:transform,opacity}
+.barra-acess.oculta{transform:translateY(-130%);opacity:0;pointer-events:none}background:var(--superficie);border:2px solid var(--borda);border-radius:18px;padding:.6rem .7rem;margin-bottom:1rem;font-family:Arial,sans-serif}
 .acess-linha{display:flex;flex-wrap:wrap;gap:.5rem;align-items:center}
 .acess-linha+.acess-linha{margin-top:.55rem}
 .acess-rotulo{font-weight:bold}

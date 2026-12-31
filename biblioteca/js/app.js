@@ -239,6 +239,7 @@ function barraAcessibilidade(audioSrc, rotuloAudio) {
    <span class="acess-rotulo">Letra</span>
    <button id="fonte-menos" aria-label="Diminuir letra">A−</button>
    <button id="fonte-mais" aria-label="Aumentar letra">A+</button>
+   <button id="btn-tema-leitura" aria-label="Alternar tema claro ou escuro">${estado.tema==='escuro'?'☀ Claro':'◐ Escuro'}</button>
    <button id="btn-contraste" aria-pressed="${estado.contraste}">Contraste</button>
    <button id="espaco">Espaçamento</button>
   </div>
@@ -255,6 +256,18 @@ function barraAcessibilidade(audioSrc, rotuloAudio) {
  </div>`;
 }
 function ligarAcessibilidade() {
+  const barraEl=document.querySelector('.barra-acess');
+  if(barraEl){
+    let ultimoY=window.scrollY,timer=null;
+    const mostrar=()=>{barraEl.classList.remove('oculta');clearTimeout(timer);timer=setTimeout(()=>{if(window.scrollY>140)barraEl.classList.add('oculta')},2600)};
+    const aoRolar=()=>{const y=window.scrollY;if(y<80){barraEl.classList.remove('oculta');clearTimeout(timer)}else if(y>ultimoY+8){barraEl.classList.add('oculta');clearTimeout(timer)}else if(y<ultimoY-8){mostrar()}ultimoY=y};
+    window.addEventListener('scroll',aoRolar,{passive:true});
+    barraEl.addEventListener('pointerdown',()=>{clearTimeout(timer)});
+    barraEl.addEventListener('pointerup',mostrar);
+    mostrar();
+  }
+  const bt=document.querySelector('#btn-tema-leitura');
+  if(bt)bt.onclick=()=>{estado.tema=estado.tema==='claro'?'escuro':'claro';salvar();aplicar();bt.textContent=estado.tema==='escuro'?'☀ Claro':'◐ Escuro';toast(estado.tema==='escuro'?'Tema escuro ligado.':'Tema claro ligado.')};
   const fm = $('#fonte-menos'), fM = $('#fonte-mais'), bc = $('#btn-contraste'), es = $('#espaco');
   if (fm) fm.onclick = () => { estado.fonte = Math.max(.95, +(estado.fonte - .08).toFixed(2)); salvar(); aplicar(); };
   if (fM) fM.onclick = () => { estado.fonte = Math.min(1.7, +(estado.fonte + .08).toFixed(2)); salvar(); aplicar(); };
