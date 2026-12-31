@@ -125,3 +125,12 @@ html[data-theme=escuro][data-contraste=alto] .barra-acess .rolar{background:#fff
 
 .barra-acess.fechada{display:none}
 .barra-leitura #btn-acessibilidade{font-weight:bold}
+
+/* Barra superior discreta da leitura 31/12/2026 */
+.barra-leitura{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;gap:.35rem;padding:.35rem .45rem;font-size:.84rem;border-radius:999px;box-shadow:0 4px 14px rgba(20,36,61,.10)}
+.barra-leitura::-webkit-scrollbar{display:none}
+.barra-leitura a,.barra-leitura button{flex:none;min-height:40px;display:inline-flex;align-items:center;padding:.32rem .62rem;white-space:nowrap}
+.barra-leitura .rolar-fixo{position:sticky;right:0;margin-left:auto;background:var(--azul);color:#fff;border-color:var(--azul);font-weight:bold;box-shadow:-8px 0 10px var(--superficie)}
+html[data-theme=escuro] .barra-leitura .rolar-fixo{background:#D8DEE9;color:#101B2B}
+.barra-leitura #btn-acessibilidade{font-weight:bold}
+@media(max-width:560px){.barra-leitura{top:52px;font-size:.8rem;padding:.3rem .35rem}.barra-leitura a,.barra-leitura button{min-height:40px;padding:.3rem .52rem}}

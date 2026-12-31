@@ -244,13 +244,12 @@ function barraAcessibilidade(audioSrc, rotuloAudio) {
    <button id="espaco">Espaçamento</button>
   </div>
   <div class="acess-linha rolagem-auto">
-   <button id="btn-rolagem" class="rolar" aria-pressed="false" aria-label="Iniciar rolagem automática da leitura">▶ Rolar sozinho</button>
    <label class="vel rolagem-vel" for="sel-rolagem">Velocidade da rolagem
     <input id="sel-rolagem" type="range" min="10" max="120" step="5" value="${estado.rolagem}" aria-label="Velocidade da rolagem automática" aria-valuetext="${estado.rolagem} pixels por segundo">
    </label>
    <output id="rolagem-valor" for="sel-rolagem" aria-live="polite">${estado.rolagem}px/s</output>
   </div>
-  <p id="rolagem-status" class="rolagem-status" role="status" aria-live="polite">Toque em Rolar sozinho. Para pausar, toque ou arraste a tela.</p>
+  <p id="rolagem-status" class="rolagem-status" role="status" aria-live="polite">Rolagem fixada na barra superior. Para pausar, toque ou arraste a tela.</p>
   ${audioSrc ? `<div class="acess-linha player-voz">
    <button id="btn-ouvir" class="ouvir" aria-label="Ouvir ${rotuloAudio || 'o capítulo'} com a voz acolhedora">▶ Ouvir</button>
    <label class="vel">Velocidade
@@ -266,7 +265,7 @@ function barraAcessibilidade(audioSrc, rotuloAudio) {
 function ligarAcessibilidade() {
   const barraEl=document.querySelector('.barra-acess');
   const btnAcess=document.querySelector('#btn-acessibilidade');
-  if(btnAcess&&barraEl){btnAcess.onclick=()=>{const abrir=barraEl.classList.contains('fechada');barraEl.classList.toggle('fechada',!abrir);barraEl.classList.remove('oculta');btnAcess.setAttribute('aria-expanded',String(abrir));btnAcess.textContent=abrir?'Fechar acessibilidade':'Acessibilidade';if(abrir)barraEl.scrollIntoView({block:'nearest',behavior:'smooth'})}}
+  if(btnAcess&&barraEl){btnAcess.onclick=()=>{const abrir=barraEl.classList.contains('fechada');barraEl.classList.toggle('fechada',!abrir);barraEl.classList.remove('oculta');btnAcess.setAttribute('aria-expanded',String(abrir));btnAcess.textContent=abrir?'Aa Fechar':'Aa Acessibilidade';if(abrir)barraEl.scrollIntoView({block:'nearest',behavior:'smooth'})}}
   if(barraEl){
     let ultimoY=window.scrollY,timer=null;
     const mostrar=()=>{barraEl.classList.remove('oculta');clearTimeout(timer);timer=setTimeout(()=>{if(window.scrollY>140)barraEl.classList.add('oculta')},2600)};
@@ -296,7 +295,7 @@ function ligarAcessibilidade() {
       if (!rolando && !raf) return;
       rolando = false; ultimoTempo = null; resto = 0;
       if (raf) cancelAnimationFrame(raf); raf = null;
-      btnRolar.textContent = '▶ Rolar sozinho';
+      btnRolar.textContent = '▶ Rolar';
       btnRolar.setAttribute('aria-pressed', 'false');
       btnRolar.setAttribute('aria-label', 'Iniciar rolagem automática da leitura');
       if (mensagem) statusRolar.textContent = mensagem;
@@ -318,7 +317,7 @@ function ligarAcessibilidade() {
         statusRolar.textContent = 'Você já está no fim da página. Volte um pouco para rolar de novo.'; return;
       }
       rolando = true; ultimoTempo = null; resto = 0;
-      btnRolar.textContent = '⏸ Pausar rolagem';
+      btnRolar.textContent = '⏸ Pausar';
       btnRolar.setAttribute('aria-pressed', 'true');
       btnRolar.setAttribute('aria-label', 'Pausar rolagem automática da leitura');
       statusRolar.textContent = 'Rolando sozinho a ' + estado.rolagem + ' pixels por segundo. Toque ou arraste a tela para pausar.';
@@ -331,12 +330,12 @@ function ligarAcessibilidade() {
     };
     const pausarPorToque = e => {
       if (!rolando) return;
-      if (barraEl && barraEl.contains(e.target)) return;
-      parar('Rolagem pausada pelo seu toque. Toque em Rolar sozinho para continuar.');
+      if ((barraEl && barraEl.contains(e.target)) || e.target.closest('.barra-leitura')) return;
+      parar('Rolagem pausada pelo seu toque. Toque em Rolar na barra superior para continuar.');
     };
     const pausarPorTecla = e => {
-      if (rolando && ['ArrowDown','ArrowUp','PageDown','PageUp','Home','End',' '].includes(e.key) && !barraEl.contains(e.target)) {
-        parar('Rolagem pausada pelo teclado. Toque em Rolar sozinho para continuar.');
+      if (rolando && ['ArrowDown','ArrowUp','PageDown','PageUp','Home','End',' '].includes(e.key) && !(barraEl && barraEl.contains(e.target)) && !e.target.closest('.barra-leitura')) {
+        parar('Rolagem pausada pelo teclado. Toque em Rolar na barra superior para continuar.');
       }
     };
     const aoOcultar = () => { if (document.hidden) parar('Rolagem pausada porque a página saiu da tela.'); };
@@ -394,7 +393,7 @@ function barra() {
   return `<div class="barra-leitura">
  <a href="#/biblioteca">Biblioteca</a><a href="#/sumario">Sumário</a><a href="#/buscar">Buscar</a>
  <button id="marcador">Marcador</button><button data-share>Compartilhar</button>
- <button id="btn-acessibilidade" aria-expanded="false" aria-controls="painel-acessibilidade">Acessibilidade</button><a href="#/ajuda">Ajuda</a></div>`;
+ <button id="btn-acessibilidade" aria-expanded="false" aria-controls="painel-acessibilidade" aria-label="Acessibilidade da leitura">Aa Acessibilidade</button><button id="btn-rolagem" class="rolar-fixo" aria-pressed="false" aria-label="Iniciar rolagem automática da leitura" title="Rolagem automática">▶ Rolar</button><a href="#/ajuda">Ajuda</a></div>`;
 }
 function semAcesso() {
   app.innerHTML = `<section class="leitor"><h1>Acesso necessário</h1>
@@ -516,7 +515,7 @@ async function amostra() {
   app.innerHTML = `<article class="leitor">
  <div class="barra-leitura"><a href="#/biblioteca">Biblioteca</a>
  <button data-share>Compartilhar</button>
- <button id="btn-acessibilidade" aria-expanded="false" aria-controls="painel-acessibilidade">Acessibilidade</button></div>
+ <button id="btn-acessibilidade" aria-expanded="false" aria-controls="painel-acessibilidade" aria-label="Acessibilidade da leitura">Aa Acessibilidade</button><button id="btn-rolagem" class="rolar-fixo" aria-pressed="false" aria-label="Iniciar rolagem automática da leitura" title="Rolagem automática">▶ Rolar</button></div>
  ${barraAcessibilidade({ b64: 'audio/amostra-cap1-voz-a.b64.txt' }, 'o capítulo 1 da amostra')}
  <span class="selo">Amostra gratuita · capítulo 1 completo</span>
  <h1>Esgotamento: o cansaço que não passa</h1>
