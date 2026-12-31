@@ -175,16 +175,7 @@ async function biblioteca() {
   const liberado = acesso.estado === 'liberado' && livro;
   app.innerHTML = `<section class="hero-biblioteca">
  <h1>Biblioteca</h1><p class="sub">Leituras curtas para o que pesa no cotidiano.</p>
- <button class="faixa-instalar" data-install><strong>Instalar e-book para ler depois</strong><span>Acesso rápido, mesmo sem internet</span></button>
- <div class="botoes botoes-topo">
- <button class="botao secundario" data-share>Compartilhar amostra</button>
- <a class="botao secundario" href="#/codigo">Tenho um código</a></div></section>
- ${acesso.estado === 'verificando' ? '<div class="aviso">Confirmando seu acesso…</div>' : ''}
- ${acesso.mensagem ? `<div class="aviso">${acesso.mensagem}</div>` : ''}
- ${!liberado && acesso.estado !== 'verificando' ? `<div class="aviso"><strong>Esgotamento</strong> fica liberado aqui depois da compra.
- <p>Compreu? Abra o link enviado ao seu e-mail, ou cole o código em “Tenho um código”.</p>
- <div class="botoes"><a class="botao" href="${LINK_PUBLICO}">Comprar ou ler a amostra gratuita</a>
- <a class="botao secundario" href="#/codigo">Tenho um código</a></div></div>` : ''}
+ <button class="faixa-instalar" data-install><strong>Instalar e-book para ler depois</strong><span>Acesso rápido, mesmo sem internet</span></button></section>
  <section class="grade">${volumes.map(v => `<article class="card">
  ${(window.CAPAS && window.CAPAS[v.id])
     ? `<img class="capa-real" src="${window.CAPAS[v.id]}" alt="Capa de ${v.title}">`
@@ -197,10 +188,20 @@ async function biblioteca() {
  ${botaoInstalar()}
  <a class="botao secundario" href="#/sumario">Sumário</a>
  <button class="botao secundario" data-share>Compartilhar</button></div>`
-      : `<p>Disponível para compra</p><div class="botoes">
+      : `<div class="botoes">
  <a class="botao" href="${LINK_PUBLICO}">Amostra grátis e compra</a></div>`)
-    : `<p>Em breve</p><div class="botoes"><button class="botao secundario" disabled>Em breve</button></div>`}
- </article>`).join('')}</section>`;
+    : `<div class="botoes"><button class="botao secundario" disabled>Em breve</button></div>`}
+ </article>`).join('')}</section>
+ <div class="botoes botoes-topo">
+ <button class="botao secundario" data-share>Compartilhar amostra</button>
+ <a class="botao secundario" href="#/codigo">Tenho um código</a></div>
+ ${acesso.estado === 'verificando' ? '<div class="aviso">Confirmando seu acesso…</div>' : ''}
+ ${acesso.mensagem ? `<div class="aviso">${acesso.mensagem}</div>` : ''}
+ ${!liberado && acesso.estado !== 'verificando' ? `<div class="aviso"><strong>Esgotamento</strong> fica liberado aqui depois da compra.
+ <p>Compreu? Abra o link enviado ao seu e-mail, ou cole o código em “Tenho um código”.</p>
+ <div class="botoes"><a class="botao" href="${LINK_PUBLICO}">Comprar ou ler a amostra gratuita</a>
+ <a class="botao secundario" href="#/codigo">Tenho um código</a></div></div>` : ''}
+`;
   ligarComuns(); window.scrollTo(0, 0);
 }
 function barra() {

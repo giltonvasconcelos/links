@@ -60,3 +60,8 @@ html[data-theme=escuro] .faixa-instalar{background:#8A3046}
 .card .botoes .botao{width:100%;border-radius:999px}
 .botao:disabled{background:#E9E1D3;color:#7A7264;border:0;opacity:1}
 @media(max-width:560px){.grade{grid-template-columns:1fr 1fr;gap:.8rem}.card{padding:.65rem}.card h2{font-size:1.28rem}.card p{font-size:.92rem;line-height:1.35}.faixa-instalar strong{font-size:1.22rem}}
+
+/* redesign2 */
+.card .botoes .botao{font-size:.95rem;padding:.7rem .4rem;white-space:nowrap}
+.card p{min-height:2.6em}
+@media(max-width:560px){.card h2{font-size:1.15rem}.card .botoes .botao{font-size:.82rem}}
