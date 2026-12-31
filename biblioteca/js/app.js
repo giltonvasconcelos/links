@@ -232,16 +232,15 @@ async function biblioteca() {
 }
 
 // ---- Player de voz (Voz A) + barra de acessibilidade ----
-function barraAcessibilidade(audioSrc, rotuloAudio) {
+function barraAcessibilidade(audioSrc, rotuloAudio, extras) {
   const vels = [0.75, 0.9, 1, 1.15, 1.3, 1.5, 1.75, 2];
-  return `<div class="barra-acess fechada" id="painel-acessibilidade" role="region" aria-label="Acessibilidade da leitura">
+  return `<div class="barra-acess fechada" id="painel-acessibilidade" role="region" aria-label="Ajustes de leitura">
   <div class="acess-linha">
-   <span class="acess-rotulo">Letra</span>
    <button id="fonte-menos" aria-label="Diminuir letra">A−</button>
    <button id="fonte-mais" aria-label="Aumentar letra">A+</button>
-   <button id="btn-tema-leitura" aria-label="Alternar tema claro ou escuro">${estado.tema==='escuro'?'☀ Claro':'◐ Escuro'}</button>
+   <button id="btn-tema-leitura" aria-label="Alternar tema claro ou escuro">${estado.tema==='escuro'?'☀ Claro':'◐ Tema'}</button>
    <button id="btn-contraste" aria-pressed="${estado.contraste}">Contraste</button>
-   <button id="espaco">Espaçamento</button>
+   <button id="espaco">Espaço</button>
   </div>
   <div class="acess-linha rolagem-auto">
    <label class="vel rolagem-vel" for="sel-rolagem">Velocidade da rolagem
@@ -249,10 +248,9 @@ function barraAcessibilidade(audioSrc, rotuloAudio) {
    </label>
    <output id="rolagem-valor" for="sel-rolagem" aria-live="polite">${estado.rolagem}px/s</output>
   </div>
-  <p id="rolagem-status" class="rolagem-status" role="status" aria-live="polite">Rolagem fixada na barra superior. Para pausar, toque ou arraste a tela.</p>
+  <p id="rolagem-status" class="rolagem-status" role="status" aria-live="polite">Use Rolar e − / + na barra superior. Para pausar, toque ou arraste a tela.</p>
   ${audioSrc ? `<div class="acess-linha player-voz">
-   <button id="btn-ouvir" class="ouvir" aria-label="Ouvir ${rotuloAudio || 'o capítulo'} com a voz acolhedora">▶ Ouvir</button>
-   <label class="vel">Velocidade
+   <label class="vel">Velocidade da voz
     <select id="sel-velocidade" aria-label="Velocidade da voz">
      ${vels.map(v => `<option value="${v}"${v === estado.velocidade ? ' selected' : ''}>${String(v).replace('.', ',')}×</option>`).join('')}
     </select></label>
@@ -260,28 +258,48 @@ function barraAcessibilidade(audioSrc, rotuloAudio) {
   </div>
   <input id="audio-progresso" type="range" min="0" max="100" value="0" step="0.1" aria-label="Progresso do áudio">
   <audio id="audio-capitulo" ${audioSrc && audioSrc.b64 ? `data-b64="${audioSrc.b64}"` : `src="${audioSrc}"`} preload="none"></audio>` : ''}
+  ${extras ? `<div class="acess-linha acess-extras">${extras}</div>` : ''}
  </div>`;
+}
+const ICONE_LIVROS = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 4h5v16H5zM14 4h5v16h-5z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></svg>';
+const ICONE_ENVIAR = '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="6" cy="12" r="2.6" fill="none" stroke="currentColor" stroke-width="2"/><circle cx="17" cy="5" r="2.6" fill="none" stroke="currentColor" stroke-width="2"/><circle cx="17" cy="19" r="2.6" fill="none" stroke="currentColor" stroke-width="2"/><path d="M8.3 10.8 14.7 6.4M8.3 13.2l6.4 4.4" stroke="currentColor" stroke-width="2"/></svg>';
+function barraSuperior(temAudio) {
+  return `<div class="barra-leitura" role="toolbar" aria-label="Controles de leitura">
+ <a class="barra-icone" href="#/biblioteca" aria-label="Biblioteca">${ICONE_LIVROS}<span>Livros</span></a>
+ <button class="barra-icone" data-share aria-label="Compartilhar">${ICONE_ENVIAR}<span>Enviar</span></button>
+ <button id="btn-acessibilidade" aria-expanded="false" aria-controls="painel-acessibilidade" aria-label="Ajustes de letra e aparência">Letra</button>
+ <button id="btn-rolagem" class="rolar-fixo" aria-pressed="false" aria-label="Iniciar rolagem automática da leitura" title="Rolagem automática">▶ Rolar</button>
+ <button id="rolagem-menos" class="rolagem-passo" aria-label="Diminuir velocidade da rolagem">−</button>
+ <button id="rolagem-mais" class="rolagem-passo" aria-label="Aumentar velocidade da rolagem">+</button>
+ ${temAudio ? '<button id="btn-ouvir" class="ouvir-topo" aria-label="Ouvir com a voz acolhedora">♪ Ouvir</button>' : ''}
+</div>`;
 }
 function ligarAcessibilidade() {
   const barraEl=document.querySelector('.barra-acess');
+  const topoEl=document.querySelector('.leitura-topo');
   const btnAcess=document.querySelector('#btn-acessibilidade');
-  if(btnAcess&&barraEl){btnAcess.onclick=()=>{const abrir=barraEl.classList.contains('fechada');barraEl.classList.toggle('fechada',!abrir);barraEl.classList.remove('oculta');btnAcess.setAttribute('aria-expanded',String(abrir));btnAcess.textContent=abrir?'Aa Fechar':'Aa Acessibilidade';if(abrir)barraEl.scrollIntoView({block:'nearest',behavior:'smooth'})}}
-  if(barraEl){
+  let timerFechar=null;
+  const fecharPainel=()=>{if(!barraEl||barraEl.classList.contains('fechada'))return;barraEl.classList.add('fechada');if(btnAcess){btnAcess.setAttribute('aria-expanded','false');btnAcess.textContent='Letra'}};
+  const agendarFechar=()=>{clearTimeout(timerFechar);timerFechar=setTimeout(fecharPainel,2600)};
+  if(btnAcess&&barraEl){btnAcess.onclick=()=>{const abrir=barraEl.classList.contains('fechada');barraEl.classList.toggle('fechada',!abrir);if(topoEl)topoEl.classList.remove('oculta');btnAcess.setAttribute('aria-expanded',String(abrir));btnAcess.textContent=abrir?'Fechar':'Letra';clearTimeout(timerFechar);if(abrir)agendarFechar()}}
+  if(topoEl){
     let ultimoY=window.scrollY,timer=null;
-    const mostrar=()=>{barraEl.classList.remove('oculta');clearTimeout(timer);timer=setTimeout(()=>{if(window.scrollY>140)barraEl.classList.add('oculta')},2600)};
-    const aoRolar=()=>{const y=window.scrollY;if(y<80){barraEl.classList.remove('oculta');clearTimeout(timer)}else if(y>ultimoY+8){barraEl.classList.add('oculta');clearTimeout(timer)}else if(y<ultimoY-8){mostrar()}ultimoY=y};
+    const painelAberto=()=>barraEl&&!barraEl.classList.contains('fechada');
+    const mostrar=()=>{topoEl.classList.remove('oculta');clearTimeout(timer);timer=setTimeout(()=>{if(window.scrollY>140&&!painelAberto())topoEl.classList.add('oculta')},2600)};
+    const aoRolar=()=>{const y=window.scrollY;if(y<80){topoEl.classList.remove('oculta');clearTimeout(timer)}else if(y>ultimoY+8&&!painelAberto()){topoEl.classList.add('oculta');clearTimeout(timer)}else if(y<ultimoY-8){mostrar()}ultimoY=y};
     window.addEventListener('scroll',aoRolar,{passive:true});
-    barraEl.addEventListener('pointerdown',()=>{clearTimeout(timer)});
-    barraEl.addEventListener('pointerup',mostrar);
+    topoEl.addEventListener('pointerdown',()=>{clearTimeout(timer)});
+    topoEl.addEventListener('pointerup',mostrar);
     mostrar();
   }
+  window._fecharPainelLetra=agendarFechar;
   const bt=document.querySelector('#btn-tema-leitura');
-  if(bt)bt.onclick=()=>{estado.tema=estado.tema==='claro'?'escuro':'claro';salvar();aplicar();bt.textContent=estado.tema==='escuro'?'☀ Claro':'◐ Escuro';toast(estado.tema==='escuro'?'Tema escuro ligado.':'Tema claro ligado.')};
+  if(bt)bt.onclick=()=>{estado.tema=estado.tema==='claro'?'escuro':'claro';salvar();aplicar();bt.textContent=estado.tema==='escuro'?'☀ Claro':'◐ Tema';toast(estado.tema==='escuro'?'Tema escuro ligado.':'Tema claro ligado.');window._fecharPainelLetra&&window._fecharPainelLetra()};
   const fm = $('#fonte-menos'), fM = $('#fonte-mais'), bc = $('#btn-contraste'), es = $('#espaco');
-  if (fm) fm.onclick = () => { estado.fonte = Math.max(.95, +(estado.fonte - .08).toFixed(2)); salvar(); aplicar(); };
-  if (fM) fM.onclick = () => { estado.fonte = Math.min(1.7, +(estado.fonte + .08).toFixed(2)); salvar(); aplicar(); };
-  if (bc) bc.onclick = () => { estado.contraste = !estado.contraste; bc.setAttribute('aria-pressed', estado.contraste); salvar(); aplicar(); toast(estado.contraste ? 'Contraste alto ligado.' : 'Contraste normal.'); };
-  if (es) es.onclick = () => { estado.espaco = estado.espaco < 1.8 ? 1.95 : 1.55; salvar(); aplicar(); toast('Espaçamento ajustado.'); };
+  if (fm) fm.onclick = () => { estado.fonte = Math.max(.95, +(estado.fonte - .08).toFixed(2)); salvar(); aplicar(); window._fecharPainelLetra&&window._fecharPainelLetra(); };
+  if (fM) fM.onclick = () => { estado.fonte = Math.min(1.7, +(estado.fonte + .08).toFixed(2)); salvar(); aplicar(); window._fecharPainelLetra&&window._fecharPainelLetra(); };
+  if (bc) bc.onclick = () => { estado.contraste = !estado.contraste; bc.setAttribute('aria-pressed', estado.contraste); salvar(); aplicar(); toast(estado.contraste ? 'Contraste alto ligado.' : 'Contraste normal.'); window._fecharPainelLetra&&window._fecharPainelLetra(); };
+  if (es) es.onclick = () => { estado.espaco = estado.espaco < 1.8 ? 1.95 : 1.55; salvar(); aplicar(); toast('Espaçamento ajustado.'); window._fecharPainelLetra&&window._fecharPainelLetra(); };
   // ---- Rolagem automática acessível ----
   if (window._rolagemCleanup) window._rolagemCleanup();
   const btnRolar = $('#btn-rolagem'), selRolar = $('#sel-rolagem'), valorRolar = $('#rolagem-valor'), statusRolar = $('#rolagem-status');
@@ -299,7 +317,7 @@ function ligarAcessibilidade() {
       btnRolar.setAttribute('aria-pressed', 'false');
       btnRolar.setAttribute('aria-label', 'Iniciar rolagem automática da leitura');
       if (mensagem) statusRolar.textContent = mensagem;
-      if (mostrarBarra && barraEl) barraEl.classList.remove('oculta');
+      if (mostrarBarra && topoEl) topoEl.classList.remove('oculta');
     };
     const passo = agora => {
       if (!rolando) return;
@@ -324,17 +342,23 @@ function ligarAcessibilidade() {
       raf = requestAnimationFrame(passo);
     };
     btnRolar.onclick = () => rolando ? parar('Rolagem automática pausada.') : iniciar();
-    selRolar.oninput = () => {
-      estado.rolagem = +selRolar.value; salvar(); atualizarRotulo();
-      if (rolando) statusRolar.textContent = 'Rolando sozinho a ' + estado.rolagem + ' pixels por segundo. Toque ou arraste a tela para pausar.';
+    const definirVelocidade = v => {
+      estado.rolagem = Math.min(120, Math.max(10, v)); salvar();
+      selRolar.value = estado.rolagem; atualizarRotulo();
+      statusRolar.textContent = (rolando ? 'Rolando sozinho a ' : 'Velocidade da rolagem: ') + estado.rolagem + ' pixels por segundo.';
+      toast('Rolagem: ' + estado.rolagem + 'px/s');
     };
+    selRolar.oninput = () => definirVelocidade(+selRolar.value);
+    const btnMenos = $('#rolagem-menos'), btnMais = $('#rolagem-mais');
+    if (btnMenos) btnMenos.onclick = () => definirVelocidade(estado.rolagem - 10);
+    if (btnMais) btnMais.onclick = () => definirVelocidade(estado.rolagem + 10);
     const pausarPorToque = e => {
       if (!rolando) return;
-      if ((barraEl && barraEl.contains(e.target)) || e.target.closest('.barra-leitura')) return;
+      if (e.target.closest('.leitura-topo')) return;
       parar('Rolagem pausada pelo seu toque. Toque em Rolar na barra superior para continuar.');
     };
     const pausarPorTecla = e => {
-      if (rolando && ['ArrowDown','ArrowUp','PageDown','PageUp','Home','End',' '].includes(e.key) && !(barraEl && barraEl.contains(e.target)) && !e.target.closest('.barra-leitura')) {
+      if (rolando && ['ArrowDown','ArrowUp','PageDown','PageUp','Home','End',' '].includes(e.key) && !e.target.closest('.leitura-topo')) {
         parar('Rolagem pausada pelo teclado. Toque em Rolar na barra superior para continuar.');
       }
     };
@@ -366,7 +390,7 @@ function ligarAcessibilidade() {
     if (!audio.paused) { audio.pause(); return; }
     try {
       if (audio.dataset.b64 && !audio.src) {
-        btn.textContent = 'Carregando voz…';
+        btn.textContent = '… Voz';
         const txt = await (await fetch(audio.dataset.b64)).text();
         const bin = atob(txt.replace(/\s/g, '')); const bytes = new Uint8Array(bin.length);
         for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
@@ -375,11 +399,11 @@ function ligarAcessibilidade() {
       }
       if (audio.ended) audio.currentTime = 0;
       await audio.play();
-    } catch (_) { btn.textContent = '▶ Ouvir'; toast('Não foi possível tocar o áudio agora. Confira a conexão.'); }
+    } catch (_) { btn.textContent = '♪ Ouvir'; toast('Não foi possível tocar o áudio agora. Confira a conexão.'); }
   };
   audio.onplay = () => { btn.textContent = '⏸ Pausar'; };
-  audio.onpause = () => { btn.textContent = audio.ended ? '↻ Ouvir de novo' : '▶ Continuar'; };
-  audio.onended = () => { btn.textContent = '↻ Ouvir de novo'; };
+  audio.onpause = () => { btn.textContent = audio.ended ? '↻ Ouvir' : '▶ Seguir'; };
+  audio.onended = () => { btn.textContent = '↻ Ouvir'; };
   audio.ontimeupdate = () => {
     if (audio.duration) prog.value = (audio.currentTime / audio.duration) * 100;
     tempo.textContent = fmt(audio.currentTime) + ' / ' + fmt(audio.duration);
@@ -389,11 +413,8 @@ function ligarAcessibilidade() {
   sel.onchange = () => { estado.velocidade = +sel.value; audio.playbackRate = estado.velocidade; salvar(); toast('Velocidade da voz: ' + sel.options[sel.selectedIndex].text); };
 }
 
-function barra() {
-  return `<div class="barra-leitura">
- <a href="#/biblioteca">Biblioteca</a><a href="#/sumario">Sumário</a><a href="#/buscar">Buscar</a>
- <button id="marcador">Marcador</button><button data-share>Compartilhar</button>
- <button id="btn-acessibilidade" aria-expanded="false" aria-controls="painel-acessibilidade" aria-label="Acessibilidade da leitura">Aa Acessibilidade</button><button id="btn-rolagem" class="rolar-fixo" aria-pressed="false" aria-label="Iniciar rolagem automática da leitura" title="Rolagem automática">▶ Rolar</button><a href="#/ajuda">Ajuda</a></div>`;
+function extrasLeitor() {
+  return `<a href="#/sumario">Sumário</a><a href="#/buscar">Buscar</a><button id="marcador">Marcador</button><a href="#/ajuda">Ajuda</a>`;
 }
 function semAcesso() {
   app.innerHTML = `<section class="leitor"><h1>Acesso necessário</h1>
@@ -410,7 +431,7 @@ async function leitor(cap) {
   const sec = livro.sections[cap];
   const audioNome = 'audio-' + String(cap).padStart(2, '0') + '.mp3';
   const audioSrc = (livro._urls && livro._urls[audioNome]) || null;
-  app.innerHTML = `<article class="leitor">${barra()}${barraAcessibilidade(audioSrc, 'este capítulo')}
+  app.innerHTML = `<article class="leitor"><div class="leitura-topo">${barraSuperior(!!audioSrc)}${barraAcessibilidade(audioSrc, 'este capítulo', extrasLeitor())}</div>
  <p class="sub">${livro.title} · ${cap + 1} de ${livro.sections.length}</p>
  ${sec.html}
  <div class="nav-cap">
@@ -513,10 +534,8 @@ async function amostra() {
   }
   const pdf = localStorage.getItem('escuta-amostra-pdf');
   app.innerHTML = `<article class="leitor">
- <div class="barra-leitura"><a href="#/biblioteca">Biblioteca</a>
- <button data-share>Compartilhar</button>
- <button id="btn-acessibilidade" aria-expanded="false" aria-controls="painel-acessibilidade" aria-label="Acessibilidade da leitura">Aa Acessibilidade</button><button id="btn-rolagem" class="rolar-fixo" aria-pressed="false" aria-label="Iniciar rolagem automática da leitura" title="Rolagem automática">▶ Rolar</button></div>
- ${barraAcessibilidade({ b64: 'audio/amostra-cap1-voz-a.b64.txt' }, 'o capítulo 1 da amostra')}
+ <div class="leitura-topo">${barraSuperior(true)}
+ ${barraAcessibilidade({ b64: 'audio/amostra-cap1-voz-a.b64.txt' }, 'o capítulo 1 da amostra')}</div>
  <span class="selo">Amostra gratuita · capítulo 1 completo</span>
  <h1>Esgotamento: o cansaço que não passa</h1>
  <p class="sub">${dados.chapter}</p>

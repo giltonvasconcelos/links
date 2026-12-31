@@ -134,3 +134,18 @@ html[data-theme=escuro][data-contraste=alto] .barra-acess .rolar{background:#fff
 html[data-theme=escuro] .barra-leitura .rolar-fixo{background:#D8DEE9;color:#101B2B}
 .barra-leitura #btn-acessibilidade{font-weight:bold}
 @media(max-width:560px){.barra-leitura{top:52px;font-size:.8rem;padding:.3rem .35rem}.barra-leitura a,.barra-leitura button{min-height:40px;padding:.3rem .52rem}}
+
+/* Barra superior aprovada 31/12/2026: Livros Enviar Letra Rolar - + Ouvir */
+.leitura-topo{position:sticky;top:54px;z-index:16;margin-bottom:1rem;transition:transform .35s ease,opacity .35s ease;will-change:transform,opacity}
+.leitura-topo.oculta{transform:translateY(-140%);opacity:0;pointer-events:none}
+.leitura-topo .barra-leitura{position:static;flex-wrap:nowrap;overflow:visible;gap:.3rem;padding:.4rem;background:#101B2B;border:0;border-radius:22px;box-shadow:0 10px 28px rgba(16,27,43,.35);font-size:.85rem;margin-bottom:.5rem}
+.leitura-topo .barra-leitura a,.leitura-topo .barra-leitura button{flex:1 1 auto;min-height:54px;min-width:0;display:inline-flex;align-items:center;justify-content:center;gap:.25rem;padding:.3rem .35rem;background:transparent;color:#F7F3EA;border:1.5px solid #F7F3EA88;border-radius:16px;font-weight:bold;white-space:nowrap;cursor:pointer}
+.leitura-topo .barra-leitura .barra-icone{flex-direction:column;gap:.05rem;font-size:.68rem;line-height:1;padding:.3rem .2rem}
+.leitura-topo .barra-icone svg{width:24px;height:24px}
+.leitura-topo .barra-leitura .rolagem-passo{flex:0 0 46px;font-size:1.5rem;line-height:1}
+.leitura-topo .barra-leitura .rolar-fixo{position:static;margin-left:0;background:transparent;color:#F7F3EA;border-color:#F7F3EA88;box-shadow:none}
+.leitura-topo .barra-leitura .ouvir-topo{background:#FFFDF8;color:#101B2B;border-color:#FFFDF8;font-size:.95rem}
+.leitura-topo .barra-acess{position:static;margin-bottom:0}
+.acess-extras a,.acess-extras button{min-height:48px;display:inline-flex;align-items:center;border:2px solid var(--azul);border-radius:999px;padding:.5rem .9rem;color:var(--texto);text-decoration:none;background:transparent;font-size:1rem;cursor:pointer}
+html[data-theme=escuro] .acess-extras a{color:#F7F3EA;border-color:#D8DEE9}
+@media(max-width:560px){.leitura-topo{top:50px}.leitura-topo .barra-leitura{gap:.22rem;padding:.32rem;border-radius:18px;font-size:.78rem}.leitura-topo .barra-leitura a,.leitura-topo .barra-leitura button{min-height:52px;padding:.25rem .2rem;border-radius:14px}.leitura-topo .barra-leitura .rolagem-passo{flex-basis:42px}.leitura-topo .barra-leitura .ouvir-topo{font-size:.85rem}}
