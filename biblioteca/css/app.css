@@ -76,3 +76,12 @@ html[data-theme=escuro] .erro{color:#F0A8B5}
 .amostra-texto img{width:100%;border-radius:16px;margin:.6rem 0 1.2rem}
 .amostra-texto .exercicio{background:var(--superficie);border:2px solid var(--roxo);border-radius:16px;padding:1rem 1.1rem;margin:1.2rem 0}
 .amostra-texto .exercicio h3{margin-top:0;color:var(--vinho)}
+
+
+/* Convite de instalação ao abrir a amostra 31/12/2026 */
+.modal-instalar-fundo{position:fixed;inset:0;z-index:80;background:#14243db8;display:grid;place-items:end center;padding:1rem}
+.modal-instalar{background:var(--superficie);color:var(--texto);width:min(100%,520px);border-radius:24px;padding:1.3rem;box-shadow:0 24px 60px #0008;font-family:Arial,sans-serif}
+.modal-instalar h2{font-family:Georgia,serif;color:var(--azul);font-size:1.65rem;line-height:1.2;margin:.7rem 0 .4rem}
+.modal-instalar p{line-height:1.5}.modal-instalar-dica{color:var(--suave)}
+.modal-instalar .botoes .botao{flex:1}
+@media(max-width:560px){.modal-instalar-fundo{place-items:end stretch;padding:.7rem}.modal-instalar .botoes{flex-direction:column}}

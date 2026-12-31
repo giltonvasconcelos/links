@@ -20,7 +20,7 @@ function aplicar() {
 aplicar();
 $('#btn-tema').onclick = () => { estado.tema = estado.tema === 'claro' ? 'escuro' : 'claro'; salvar(); aplicar(); };
 let appInstalado = window.matchMedia('(display-mode: standalone)').matches || window.navigator.standalone === true;
-window.addEventListener('beforeinstallprompt', e => { e.preventDefault(); deferredInstall = e; atualizarBotoesInstalar(); });
+window.addEventListener('beforeinstallprompt', e => { e.preventDefault(); deferredInstall = e; atualizarBotoesInstalar(); const m=document.querySelector('.modal-instalar .modal-instalar-dica'); if(m) m.textContent='Toque em Instalar agora para guardar a biblioteca na tela inicial.'; });
 window.addEventListener('appinstalled', () => { appInstalado = true; deferredInstall = null; atualizarBotoesInstalar(); toast('E-book instalado. Abra pelo ícone na tela inicial para ler depois.'); });
 function atualizarBotoesInstalar() {
   document.querySelectorAll('[data-install]').forEach(b => { b.hidden = appInstalado; });
@@ -158,6 +158,30 @@ async function instalar() {
       ? 'No Safari, toque em Compartilhar e escolha “Adicionar à Tela de Início”.'
       : 'Seu navegador não mostrou a instalação automática. No menu (⋮), escolha “Instalar aplicativo” ou “Adicionar à tela inicial”.');
   }
+}
+
+function mostrarConviteInstalarAmostra() {
+  if (appInstalado || document.querySelector('.modal-instalar-fundo')) return;
+  const ultima = +localStorage.getItem('escuta-convite-instalar-amostra') || 0;
+  if (Date.now() - ultima < 7 * 24 * 60 * 60 * 1000) return;
+  const fundo = document.createElement('div');
+  fundo.className = 'modal-instalar-fundo';
+  fundo.innerHTML = `<section class="modal-instalar" role="dialog" aria-modal="true" aria-labelledby="modal-instalar-titulo">
+   <span class="selo">Continue depois</span>
+   <h2 id="modal-instalar-titulo">Instalar e-book para ler depois?</h2>
+   <p>Guarde a biblioteca <strong>Escuta do Cotidiano</strong> na tela inicial e volte à amostra sem procurar o link.</p>
+   <p class="modal-instalar-dica">${deferredInstall ? 'Toque em Instalar agora para guardar a biblioteca na tela inicial.' : 'Se o navegador não abrir a instalação automática, use o menu (⋮) e escolha “Instalar aplicativo” ou “Adicionar à tela inicial”. No iPhone: Compartilhar → “Adicionar à Tela de Início”.'}</p>
+   <div class="botoes"><button class="botao" data-modal-install>Instalar agora</button>
+   <button class="botao secundario" data-modal-close>Agora não</button></div></section>`;
+  document.body.append(fundo);
+  const fechar = () => { localStorage.setItem('escuta-convite-instalar-amostra', String(Date.now())); fundo.remove(); };
+  fundo.querySelector('[data-modal-close]').onclick = fechar;
+  fundo.addEventListener('click', e => { if (e.target === fundo) fechar(); });
+  fundo.querySelector('[data-modal-install]').onclick = async () => {
+    if (!deferredInstall) { fechar(); await instalar(); return; }
+    fechar(); await instalar();
+  };
+  fundo.querySelector('[data-modal-install]').focus();
 }
 function ligarComuns() {
   document.querySelectorAll('[data-share]').forEach(b => b.onclick = compartilhar);
@@ -351,6 +375,7 @@ async function amostra() {
   $('#fonte-menos').onclick = () => { estado.fonte = Math.max(.95, +(estado.fonte - .08).toFixed(2)); salvar(); aplicar(); };
   $('#fonte-mais').onclick = () => { estado.fonte = Math.min(1.55, +(estado.fonte + .08).toFixed(2)); salvar(); aplicar(); };
   window.scrollTo(0, 0);
+  setTimeout(mostrarConviteInstalarAmostra, 900);
 }
 
 function codigo() {
