@@ -65,3 +65,14 @@ html[data-theme=escuro] .faixa-instalar{background:#8A3046}
 .card .botoes .botao{font-size:.95rem;padding:.7rem .4rem;white-space:nowrap}
 .card p{min-height:2.6em}
 @media(max-width:560px){.card h2{font-size:1.15rem}.card .botoes .botao{font-size:.82rem}}
+
+/* Amostra integrada à biblioteca 31/12/2026 */
+.form-amostra{display:grid;gap:.4rem;margin-top:1rem}
+.form-amostra .consent{display:flex;gap:.6rem;align-items:flex-start;font-family:Arial,sans-serif;font-weight:normal}
+.form-amostra .consent input{width:22px;height:22px;margin-top:.2rem;flex:none}
+.erro{color:#8B1E2D;font-weight:bold;font-family:Arial,sans-serif}
+html[data-theme=escuro] .erro{color:#F0A8B5}
+.amostra-texto{font-size:var(--leitura)}
+.amostra-texto img{width:100%;border-radius:16px;margin:.6rem 0 1.2rem}
+.amostra-texto .exercicio{background:var(--superficie);border:2px solid var(--roxo);border-radius:16px;padding:1rem 1.1rem;margin:1.2rem 0}
+.amostra-texto .exercicio h3{margin-top:0;color:var(--vinho)}

@@ -189,7 +189,8 @@ async function biblioteca() {
  <a class="botao secundario" href="#/sumario">Sumário</a>
  <button class="botao secundario" data-share>Compartilhar</button></div>`
       : `<div class="botoes">
- <a class="botao" href="${LINK_PUBLICO}">Amostra grátis e compra</a></div>`)
+ <a class="botao" href="#/amostra">Ler amostra grátis</a>
+ <a class="botao secundario" href="${LINK_PUBLICO}">Comprar — R$ 10,32</a></div>`)
     : `<div class="botoes"><button class="botao secundario" disabled>Em breve</button></div>`}
  </article>`).join('')}</section>
  <div class="botoes botoes-topo">
@@ -199,7 +200,8 @@ async function biblioteca() {
  ${acesso.mensagem ? `<div class="aviso">${acesso.mensagem}</div>` : ''}
  ${!liberado && acesso.estado !== 'verificando' ? `<div class="aviso"><strong>Esgotamento</strong> fica liberado aqui depois da compra.
  <p>Compreu? Abra o link enviado ao seu e-mail, ou cole o código em “Tenho um código”.</p>
- <div class="botoes"><a class="botao" href="${LINK_PUBLICO}">Comprar ou ler a amostra gratuita</a>
+ <div class="botoes"><a class="botao" href="#/amostra">Ler a amostra gratuita</a>
+ <a class="botao secundario" href="${LINK_PUBLICO}">Comprar — R$ 10,32</a>
  <a class="botao secundario" href="#/codigo">Tenho um código</a></div></div>` : ''}
 `;
   ligarComuns(); window.scrollTo(0, 0);
@@ -214,7 +216,8 @@ function barra() {
 function semAcesso() {
   app.innerHTML = `<section class="leitor"><h1>Acesso necessário</h1>
  <div class="aviso">${acesso.mensagem || 'Este e-book fica liberado depois da compra, pelo link enviado ao seu e-mail.'}</div>
- <div class="botoes"><a class="botao" href="${LINK_PUBLICO}">Comprar ou ler a amostra gratuita</a>
+ <div class="botoes"><a class="botao" href="#/amostra">Ler a amostra gratuita</a>
+ <a class="botao secundario" href="${LINK_PUBLICO}">Comprar — R$ 10,32</a>
  <a class="botao secundario" href="#/codigo">Tenho um código</a>
  <a class="botao secundario" href="#/biblioteca">Biblioteca</a></div></section>`;
   ligarComuns();
@@ -267,6 +270,89 @@ async function buscar() {
     }).join('') : '<p>Nada encontrado com esse termo.</p>';
   };
 }
+
+// ---- Amostra gratuita (capítulo 1) dentro da biblioteca ----
+// Gate: o texto só é buscado/renderizado depois do cadastro aceito na função
+// escuta-amostra-register (ou da liberação já feita neste aparelho, inclusive
+// pela página do e-book, mesma origem). Sem cadastro, só o formulário aparece.
+function amostraLiberada() { return localStorage.getItem('escuta-amostra-liberada') === '1'; }
+async function amostra() {
+  if (!amostraLiberada()) {
+    app.innerHTML = `<section class="leitor"><span class="selo">Amostra gratuita · capítulo 1 completo</span>
+ <h1>Esgotamento: o cansaço que não passa</h1>
+ <p class="sub">Preencha nome e e-mail e toque em receber: o capítulo 1 abre <strong>aqui mesmo, na biblioteca</strong>, sem sair para outro site. O acesso também chega ao seu e-mail, como reserva.</p>
+ <form class="form-amostra" id="form-amostra" novalidate>
+ <label for="amostra-nome">Seu nome</label>
+ <input id="amostra-nome" autocomplete="name" required maxlength="120">
+ <label for="amostra-email">Seu melhor e-mail</label>
+ <input id="amostra-email" type="email" autocomplete="email" required>
+ <label class="consent"><input id="amostra-consentimento" type="checkbox" required>
+ <span>Autorizo o envio da amostra e de comunicações sobre a série Escuta do Cotidiano. Posso cancelar quando quiser.</span></label>
+ <p class="erro" id="amostra-erro" role="alert"></p>
+ <button class="botao" type="submit" id="amostra-enviar">Receber amostra agora</button>
+ </form>
+ <div class="botoes"><a class="botao secundario" href="#/biblioteca">Voltar à biblioteca</a></div></section>`;
+    const form = $('#form-amostra'), erro = $('#amostra-erro'), enviar = $('#amostra-enviar');
+    form.onsubmit = async e => {
+      e.preventDefault(); erro.textContent = '';
+      const nome = $('#amostra-nome').value.trim();
+      const email = $('#amostra-email').value.trim().toLowerCase();
+      if (!nome) { erro.textContent = 'Informe seu nome para receber a amostra.'; return; }
+      if (!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(email)) { erro.textContent = 'Confira o e-mail: ele precisa estar completo.'; return; }
+      if (!$('#amostra-consentimento').checked) { erro.textContent = 'Marque a autorização para liberarmos a amostra.'; return; }
+      enviar.disabled = true; enviar.textContent = 'Liberando sua amostra…';
+      try {
+        const resp = await fetch(API + '/escuta-amostra-register', {
+          method: 'POST', headers: { 'content-type': 'application/json' },
+          body: JSON.stringify({ name: nome, email, consent: true }),
+        });
+        const d = await resp.json().catch(() => ({}));
+        if (!resp.ok || !d.ok) throw new Error(d.error || 'falha');
+        localStorage.setItem('escuta-amostra-liberada', '1');
+        if (d.pdf_url) localStorage.setItem('escuta-amostra-pdf', d.pdf_url);
+        amostra();
+      } catch (_) {
+        enviar.disabled = false; enviar.textContent = 'Receber amostra agora';
+        erro.textContent = 'Não foi possível liberar agora. Confira os dados e tente de novo em instantes.';
+      }
+    };
+    window.scrollTo(0, 0);
+    return;
+  }
+  app.innerHTML = '<p class="carregando">Abrindo o capítulo 1…</p>';
+  let dados;
+  try { dados = await (await fetch('data/amostra-cap1.json')).json(); }
+  catch (_) {
+    app.innerHTML = `<section class="leitor"><h1>Amostra gratuita</h1>
+ <div class="aviso">Não foi possível abrir o capítulo agora. Confira a conexão e tente de novo.</div>
+ <div class="botoes"><a class="botao" href="#/amostra">Tentar de novo</a>
+ <a class="botao secundario" href="#/biblioteca">Biblioteca</a></div></section>`;
+    return;
+  }
+  const pdf = localStorage.getItem('escuta-amostra-pdf');
+  app.innerHTML = `<article class="leitor">
+ <div class="barra-leitura"><a href="#/biblioteca">Biblioteca</a>
+ <button id="fonte-menos" aria-label="Diminuir letra">A−</button><button id="fonte-mais" aria-label="Aumentar letra">A+</button>
+ <button data-share>Compartilhar</button></div>
+ <span class="selo">Amostra gratuita · capítulo 1 completo</span>
+ <h1>Esgotamento: o cansaço que não passa</h1>
+ <p class="sub">${dados.chapter}</p>
+ <div class="amostra-texto">${dados.html}</div>
+ <div class="aviso"><h2>Gostou do começo?</h2>
+ <p>O e-book completo tem 7 capítulos, reflexões e uma prática de 7 dias para mapear seus vazamentos.</p>
+ <p><strong>R$ 10,32</strong> · 20% OFF no lançamento, de R$ 12,90, direto com o autor.</p>
+ <div class="botoes"><a class="botao" href="${LINK_PUBLICO}">Comprar direto — R$ 10,32</a>
+ ${pdf ? `<a class="botao secundario" href="${pdf}" download>Baixar o PDF da amostra</a>` : ''}
+ <a class="botao secundario" href="#/biblioteca">Biblioteca</a></div></div>
+ <div class="aviso"><strong>Nota de cuidado</strong>
+ <p>Cansaço persistente também pode ter causas físicas e pede avaliação profissional. Em sofrimento intenso ou emergência: <b>SAMU 192</b> · <b>CVV 188</b> (24h, gratuito e sigiloso).</p></div>
+ </article>`;
+  ligarComuns();
+  $('#fonte-menos').onclick = () => { estado.fonte = Math.max(.95, +(estado.fonte - .08).toFixed(2)); salvar(); aplicar(); };
+  $('#fonte-mais').onclick = () => { estado.fonte = Math.min(1.55, +(estado.fonte + .08).toFixed(2)); salvar(); aplicar(); };
+  window.scrollTo(0, 0);
+}
+
 function codigo() {
   app.innerHTML = `<section class="leitor"><h1>Abrir meu e-book</h1>
  <div class="aviso">Cole o <strong>link de acesso</strong> enviado ao e-mail da compra, ou só o código dele.
@@ -310,6 +396,7 @@ function rota() {
   if (h.startsWith('#/ler/')) leitor(h.split('/')[3]);
   else if (h === '#/sumario') sumario();
   else if (h === '#/buscar') buscar();
+  else if (h === '#/amostra') amostra();
   else if (h === '#/codigo') codigo();
   else if (h === '#/ajuda') ajuda();
   else if (h === '#/final') final();
