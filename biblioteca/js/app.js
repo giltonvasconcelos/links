@@ -234,7 +234,7 @@ async function biblioteca() {
 // ---- Player de voz (Voz A) + barra de acessibilidade ----
 function barraAcessibilidade(audioSrc, rotuloAudio) {
   const vels = [0.75, 0.9, 1, 1.15, 1.3, 1.5, 1.75, 2];
-  return `<div class="barra-acess" role="region" aria-label="Acessibilidade da leitura">
+  return `<div class="barra-acess fechada" id="painel-acessibilidade" role="region" aria-label="Acessibilidade da leitura">
   <div class="acess-linha">
    <span class="acess-rotulo">Letra</span>
    <button id="fonte-menos" aria-label="Diminuir letra">A−</button>
@@ -265,6 +265,8 @@ function barraAcessibilidade(audioSrc, rotuloAudio) {
 }
 function ligarAcessibilidade() {
   const barraEl=document.querySelector('.barra-acess');
+  const btnAcess=document.querySelector('#btn-acessibilidade');
+  if(btnAcess&&barraEl){btnAcess.onclick=()=>{const abrir=barraEl.classList.contains('fechada');barraEl.classList.toggle('fechada',!abrir);barraEl.classList.remove('oculta');btnAcess.setAttribute('aria-expanded',String(abrir));btnAcess.textContent=abrir?'Fechar acessibilidade':'Acessibilidade';if(abrir)barraEl.scrollIntoView({block:'nearest',behavior:'smooth'})}}
   if(barraEl){
     let ultimoY=window.scrollY,timer=null;
     const mostrar=()=>{barraEl.classList.remove('oculta');clearTimeout(timer);timer=setTimeout(()=>{if(window.scrollY>140)barraEl.classList.add('oculta')},2600)};
@@ -392,8 +394,7 @@ function barra() {
   return `<div class="barra-leitura">
  <a href="#/biblioteca">Biblioteca</a><a href="#/sumario">Sumário</a><a href="#/buscar">Buscar</a>
  <button id="marcador">Marcador</button><button data-share>Compartilhar</button>
- <button id="fonte-menos" aria-label="Diminuir letra">A−</button><button id="fonte-mais" aria-label="Aumentar letra">A+</button>
- <button id="espaco">Espaçamento</button><a href="#/ajuda">Ajuda</a></div>`;
+ <button id="btn-acessibilidade" aria-expanded="false" aria-controls="painel-acessibilidade">Acessibilidade</button><a href="#/ajuda">Ajuda</a></div>`;
 }
 function semAcesso() {
   app.innerHTML = `<section class="leitor"><h1>Acesso necessário</h1>
@@ -514,7 +515,8 @@ async function amostra() {
   const pdf = localStorage.getItem('escuta-amostra-pdf');
   app.innerHTML = `<article class="leitor">
  <div class="barra-leitura"><a href="#/biblioteca">Biblioteca</a>
- <button data-share>Compartilhar</button></div>
+ <button data-share>Compartilhar</button>
+ <button id="btn-acessibilidade" aria-expanded="false" aria-controls="painel-acessibilidade">Acessibilidade</button></div>
  ${barraAcessibilidade({ b64: 'audio/amostra-cap1-voz-a.b64.txt' }, 'o capítulo 1 da amostra')}
  <span class="selo">Amostra gratuita · capítulo 1 completo</span>
  <h1>Esgotamento: o cansaço que não passa</h1>
