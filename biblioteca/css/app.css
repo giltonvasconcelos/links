@@ -111,3 +111,14 @@ html[data-theme=escuro] .barra-acess button{background:#1B2A40;color:#F7F3EA}
 html[data-contraste=alto] .barra-acess button{background:#FFF;color:#000;border-color:#000}
 html[data-theme=escuro][data-contraste=alto] .barra-acess button{background:#000;color:#FFF;border-color:#FFF}
 .barra-acess .ouvir{background:var(--vinho);color:#fff}
+
+/* Rolagem automática */
+.barra-acess .rolar{background:var(--azul);color:#fff;font-weight:bold;padding:.5rem 1.1rem}
+html[data-theme=escuro] .barra-acess .rolar{background:#D8DEE9;color:#101B2B}
+html[data-contraste=alto] .barra-acess .rolar{background:#000;color:#fff;border-color:#000}
+html[data-theme=escuro][data-contraste=alto] .barra-acess .rolar{background:#fff;color:#000;border-color:#fff}
+.rolagem-vel{flex:1;min-width:min(100%,260px)}
+.rolagem-vel input{flex:1;min-width:130px;height:48px;accent-color:var(--vinho);cursor:pointer}
+#rolagem-valor{font-weight:bold;font-variant-numeric:tabular-nums;min-width:58px;text-align:right}
+.rolagem-status{margin:.45rem 0 0;font-size:.95rem;line-height:1.35}
+@media(max-width:560px){.barra-acess .rolar{flex:1}.rolagem-vel{flex-basis:100%}}
