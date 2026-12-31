@@ -251,7 +251,7 @@ function barraAcessibilidade(audioSrc, rotuloAudio) {
    <span id="audio-tempo" class="audio-tempo" aria-live="off"></span>
   </div>
   <input id="audio-progresso" type="range" min="0" max="100" value="0" step="0.1" aria-label="Progresso do áudio">
-  <audio id="audio-capitulo" src="${Array.isArray(audioSrc) ? audioSrc[0] : audioSrc}" data-playlist="${Array.isArray(audioSrc) ? audioSrc.join('|') : ''}" preload="none"></audio>` : ''}
+  <audio id="audio-capitulo" ${audioSrc && audioSrc.b64 ? `data-b64="${audioSrc.b64}"` : `src="${audioSrc}"`} preload="none"></audio>` : ''}
  </div>`;
 }
 function ligarAcessibilidade() {
@@ -265,16 +265,23 @@ function ligarAcessibilidade() {
   audio.playbackRate = estado.velocidade;
   const fmt = t => isFinite(t) ? Math.floor(t / 60) + ':' + String(Math.floor(t % 60)).padStart(2, '0') : '--:--';
   btn.onclick = async () => {
-    if (audio.paused) { if (audio.ended && partes.length) { parteAtual = 0; audio.src = partes[0]; } try { await audio.play(); } catch (_) { toast('Não foi possível tocar o áudio agora. Confira a conexão.'); } }
-    else audio.pause();
+    if (!audio.paused) { audio.pause(); return; }
+    try {
+      if (audio.dataset.b64 && !audio.src) {
+        btn.textContent = 'Carregando voz…';
+        const txt = await (await fetch(audio.dataset.b64)).text();
+        const bin = atob(txt.replace(/\s/g, '')); const bytes = new Uint8Array(bin.length);
+        for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+        audio.src = URL.createObjectURL(new Blob([bytes], { type: 'audio/mpeg' }));
+        audio.playbackRate = estado.velocidade;
+      }
+      if (audio.ended) audio.currentTime = 0;
+      await audio.play();
+    } catch (_) { btn.textContent = '▶ Ouvir'; toast('Não foi possível tocar o áudio agora. Confira a conexão.'); }
   };
   audio.onplay = () => { btn.textContent = '⏸ Pausar'; };
   audio.onpause = () => { btn.textContent = audio.ended ? '↻ Ouvir de novo' : '▶ Continuar'; };
-  const partes = (audio.dataset.playlist || '').split('|').filter(Boolean); let parteAtual = 0;
-  audio.onended = () => {
-    if (parteAtual < partes.length - 1) { parteAtual++; audio.src = partes[parteAtual]; audio.playbackRate = estado.velocidade; audio.play().catch(()=>{}); }
-    else { parteAtual = 0; btn.textContent = '↻ Ouvir de novo'; }
-  };
+  audio.onended = () => { btn.textContent = '↻ Ouvir de novo'; };
   audio.ontimeupdate = () => {
     if (audio.duration) prog.value = (audio.currentTime / audio.duration) * 100;
     tempo.textContent = fmt(audio.currentTime) + ' / ' + fmt(audio.duration);
@@ -411,7 +418,7 @@ async function amostra() {
   app.innerHTML = `<article class="leitor">
  <div class="barra-leitura"><a href="#/biblioteca">Biblioteca</a>
  <button data-share>Compartilhar</button></div>
- ${barraAcessibilidade(['audio/amostra-cap1-parte-0.mp3','audio/amostra-cap1-parte-1.mp3','audio/amostra-cap1-parte-2.mp3'], 'o capítulo 1 da amostra')}
+ ${barraAcessibilidade({ b64: 'audio/amostra-cap1-voz-a.b64.txt' }, 'o capítulo 1 da amostra')}
  <span class="selo">Amostra gratuita · capítulo 1 completo</span>
  <h1>Esgotamento: o cansaço que não passa</h1>
  <p class="sub">${dados.chapter}</p>
