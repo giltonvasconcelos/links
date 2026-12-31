@@ -10,10 +10,10 @@ const $ = s => document.querySelector(s);
 let volumes = [], livro = null, capaUrl = null, deferredInstall = null;
 let acesso = { estado: 'verificando', mensagem: '' }; // verificando|liberado|bloqueado|erro
 const estado = JSON.parse(localStorage.getItem('escuta-estado') || '{}');
-estado.tema = estado.tema || 'claro'; estado.fonte = estado.fonte || 1.13; estado.espaco = estado.espaco || 1.65;
+estado.tema = estado.tema || 'claro'; estado.fonte = estado.fonte || 1.13; estado.espaco = estado.espaco || 1.65; estado.velocidade = estado.velocidade || 1; estado.contraste = !!estado.contraste;
 function salvar() { localStorage.setItem('escuta-estado', JSON.stringify(estado)); }
 function aplicar() {
-  document.documentElement.dataset.theme = estado.tema;
+  document.documentElement.dataset.theme = estado.tema; document.documentElement.dataset.contraste = estado.contraste ? 'alto' : 'normal';
   document.documentElement.style.setProperty('--leitura', estado.fonte + 'rem');
   document.body.style.lineHeight = estado.espaco;
 }
@@ -91,7 +91,7 @@ async function baixarConteudo(content) {
         } catch (_) { /* imagem tenta de novo na próxima abertura */ }
       }));
   }
-  localStorage.setItem('escuta-livro-esgotamento', JSON.stringify(dados));
+  dados._urls = content; localStorage.setItem('escuta-livro-esgotamento', JSON.stringify(dados));
   return dados;
 }
 
@@ -230,6 +230,60 @@ async function biblioteca() {
 `;
   ligarComuns(); window.scrollTo(0, 0);
 }
+
+// ---- Player de voz (Voz A) + barra de acessibilidade ----
+function barraAcessibilidade(audioSrc, rotuloAudio) {
+  const vels = [0.75, 0.9, 1, 1.15, 1.3, 1.5, 1.75, 2];
+  return `<div class="barra-acess" role="region" aria-label="Acessibilidade da leitura">
+  <div class="acess-linha">
+   <span class="acess-rotulo">Letra</span>
+   <button id="fonte-menos" aria-label="Diminuir letra">A−</button>
+   <button id="fonte-mais" aria-label="Aumentar letra">A+</button>
+   <button id="btn-contraste" aria-pressed="${estado.contraste}">Contraste</button>
+   <button id="espaco">Espaçamento</button>
+  </div>
+  ${audioSrc ? `<div class="acess-linha player-voz">
+   <button id="btn-ouvir" class="ouvir" aria-label="Ouvir ${rotuloAudio || 'o capítulo'} com a voz acolhedora">▶ Ouvir</button>
+   <label class="vel">Velocidade
+    <select id="sel-velocidade" aria-label="Velocidade da voz">
+     ${vels.map(v => `<option value="${v}"${v === estado.velocidade ? ' selected' : ''}>${String(v).replace('.', ',')}×</option>`).join('')}
+    </select></label>
+   <span id="audio-tempo" class="audio-tempo" aria-live="off"></span>
+  </div>
+  <input id="audio-progresso" type="range" min="0" max="100" value="0" step="0.1" aria-label="Progresso do áudio">
+  <audio id="audio-capitulo" src="${Array.isArray(audioSrc) ? audioSrc[0] : audioSrc}" data-playlist="${Array.isArray(audioSrc) ? audioSrc.join('|') : ''}" preload="none"></audio>` : ''}
+ </div>`;
+}
+function ligarAcessibilidade() {
+  const fm = $('#fonte-menos'), fM = $('#fonte-mais'), bc = $('#btn-contraste'), es = $('#espaco');
+  if (fm) fm.onclick = () => { estado.fonte = Math.max(.95, +(estado.fonte - .08).toFixed(2)); salvar(); aplicar(); };
+  if (fM) fM.onclick = () => { estado.fonte = Math.min(1.7, +(estado.fonte + .08).toFixed(2)); salvar(); aplicar(); };
+  if (bc) bc.onclick = () => { estado.contraste = !estado.contraste; bc.setAttribute('aria-pressed', estado.contraste); salvar(); aplicar(); toast(estado.contraste ? 'Contraste alto ligado.' : 'Contraste normal.'); };
+  if (es) es.onclick = () => { estado.espaco = estado.espaco < 1.8 ? 1.95 : 1.55; salvar(); aplicar(); toast('Espaçamento ajustado.'); };
+  const audio = $('#audio-capitulo'); if (!audio) return;
+  const btn = $('#btn-ouvir'), sel = $('#sel-velocidade'), prog = $('#audio-progresso'), tempo = $('#audio-tempo');
+  audio.playbackRate = estado.velocidade;
+  const fmt = t => isFinite(t) ? Math.floor(t / 60) + ':' + String(Math.floor(t % 60)).padStart(2, '0') : '--:--';
+  btn.onclick = async () => {
+    if (audio.paused) { if (audio.ended && partes.length) { parteAtual = 0; audio.src = partes[0]; } try { await audio.play(); } catch (_) { toast('Não foi possível tocar o áudio agora. Confira a conexão.'); } }
+    else audio.pause();
+  };
+  audio.onplay = () => { btn.textContent = '⏸ Pausar'; };
+  audio.onpause = () => { btn.textContent = audio.ended ? '↻ Ouvir de novo' : '▶ Continuar'; };
+  const partes = (audio.dataset.playlist || '').split('|').filter(Boolean); let parteAtual = 0;
+  audio.onended = () => {
+    if (parteAtual < partes.length - 1) { parteAtual++; audio.src = partes[parteAtual]; audio.playbackRate = estado.velocidade; audio.play().catch(()=>{}); }
+    else { parteAtual = 0; btn.textContent = '↻ Ouvir de novo'; }
+  };
+  audio.ontimeupdate = () => {
+    if (audio.duration) prog.value = (audio.currentTime / audio.duration) * 100;
+    tempo.textContent = fmt(audio.currentTime) + ' / ' + fmt(audio.duration);
+  };
+  audio.onloadedmetadata = () => { tempo.textContent = '0:00 / ' + fmt(audio.duration); };
+  prog.oninput = () => { if (audio.duration) audio.currentTime = (prog.value / 100) * audio.duration; };
+  sel.onchange = () => { estado.velocidade = +sel.value; audio.playbackRate = estado.velocidade; salvar(); toast('Velocidade da voz: ' + sel.options[sel.selectedIndex].text); };
+}
+
 function barra() {
   return `<div class="barra-leitura">
  <a href="#/biblioteca">Biblioteca</a><a href="#/sumario">Sumário</a><a href="#/buscar">Buscar</a>
@@ -250,7 +304,9 @@ async function leitor(cap) {
   if (!livro) return semAcesso();
   cap = Math.max(0, Math.min(livro.sections.length - 1, +cap || 0));
   const sec = livro.sections[cap];
-  app.innerHTML = `<article class="leitor">${barra()}
+  const audioNome = 'audio-' + String(cap).padStart(2, '0') + '.mp3';
+  const audioSrc = (livro._urls && livro._urls[audioNome]) || null;
+  app.innerHTML = `<article class="leitor">${barra()}${barraAcessibilidade(audioSrc, 'este capítulo')}
  <p class="sub">${livro.title} · ${cap + 1} de ${livro.sections.length}</p>
  ${sec.html}
  <div class="nav-cap">
@@ -258,9 +314,7 @@ async function leitor(cap) {
  ${cap < livro.sections.length - 1 ? `<a class="botao" href="#/ler/esgotamento/${cap + 1}">Próximo →</a>` : `<a class="botao" href="#/final">Página final →</a>`}
  </div></article>`;
   ligarComuns();
-  $('#fonte-menos').onclick = () => { estado.fonte = Math.max(.95, +(estado.fonte - .08).toFixed(2)); salvar(); aplicar(); };
-  $('#fonte-mais').onclick = () => { estado.fonte = Math.min(1.55, +(estado.fonte + .08).toFixed(2)); salvar(); aplicar(); };
-  $('#espaco').onclick = () => { estado.espaco = estado.espaco < 1.8 ? 1.9 : 1.55; salvar(); aplicar(); toast('Espaçamento ajustado.'); };
+  ligarAcessibilidade();
   $('#marcador').onclick = () => { estado.marcador = { capitulo: cap, titulo: sec.title }; salvar(); toast('Marcador salvo: ' + sec.title); };
   const salvo = estado.progresso;
   window.scrollTo(0, salvo && salvo.capitulo === cap ? salvo.scroll || 0 : 0);
@@ -356,8 +410,8 @@ async function amostra() {
   const pdf = localStorage.getItem('escuta-amostra-pdf');
   app.innerHTML = `<article class="leitor">
  <div class="barra-leitura"><a href="#/biblioteca">Biblioteca</a>
- <button id="fonte-menos" aria-label="Diminuir letra">A−</button><button id="fonte-mais" aria-label="Aumentar letra">A+</button>
  <button data-share>Compartilhar</button></div>
+ ${barraAcessibilidade(['audio/amostra-cap1-parte-0.mp3','audio/amostra-cap1-parte-1.mp3','audio/amostra-cap1-parte-2.mp3'], 'o capítulo 1 da amostra')}
  <span class="selo">Amostra gratuita · capítulo 1 completo</span>
  <h1>Esgotamento: o cansaço que não passa</h1>
  <p class="sub">${dados.chapter}</p>
@@ -371,9 +425,7 @@ async function amostra() {
  <div class="aviso"><strong>Nota de cuidado</strong>
  <p>Cansaço persistente também pode ter causas físicas e pede avaliação profissional. Em sofrimento intenso ou emergência: <b>SAMU 192</b> · <b>CVV 188</b> (24h, gratuito e sigiloso).</p></div>
  </article>`;
-  ligarComuns();
-  $('#fonte-menos').onclick = () => { estado.fonte = Math.max(.95, +(estado.fonte - .08).toFixed(2)); salvar(); aplicar(); };
-  $('#fonte-mais').onclick = () => { estado.fonte = Math.min(1.55, +(estado.fonte + .08).toFixed(2)); salvar(); aplicar(); };
+  ligarComuns(); ligarAcessibilidade();
   window.scrollTo(0, 0);
   setTimeout(mostrarConviteInstalarAmostra, 900);
 }
