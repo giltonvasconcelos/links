@@ -7,7 +7,7 @@ const API = 'https://obwkbvdvizjuijaxsjlo.supabase.co/functions/v1';
 const LINK_PUBLICO = 'https://giltonvasconcelos.github.io/amorepsicanalise/esgotamento/';
 const CACHE_CONTEUDO = 'escuta-conteudo-v1';
 const $ = s => document.querySelector(s);
-let volumes = [], livro = null, capaUrl = null, deferredInstall = null;
+let volumes = [], artigos = [], livro = null, capaUrl = null, deferredInstall = null;
 let acesso = { estado: 'verificando', mensagem: '' }; // verificando|liberado|bloqueado|erro
 const estado = JSON.parse(localStorage.getItem('escuta-estado') || '{}');
 estado.tema = estado.tema || 'claro'; estado.fonte = estado.fonte || 1.13; estado.espaco = estado.espaco || 1.65; estado.velocidade = estado.velocidade || 1; estado.rolagem = Math.min(120, Math.max(10, +estado.rolagem || 35)); estado.contraste = !!estado.contraste;
@@ -134,14 +134,15 @@ async function validarAcesso() {
   }
 }
 
-async function compartilhar() {
-  // Sempre a página pública de amostra + compra; nunca o link de acesso.
-  const dados = { title: 'Esgotamento: O cansaço que não passa', text: 'Leia a amostra gratuita de Esgotamento, da série Escuta do Cotidiano.', url: LINK_PUBLICO };
+async function compartilhar(dadosCompartilhar) {
+  // Sempre página pública; nunca o link de acesso.
+  const dados = dadosCompartilhar && dadosCompartilhar.url ? dadosCompartilhar
+    : { title: 'Esgotamento: O cansaço que não passa', text: 'Leia a amostra gratuita de Esgotamento, da série Escuta do Cotidiano.', url: LINK_PUBLICO };
   try { if (navigator.share) { await navigator.share(dados); return; } throw 0; }
   catch (e) {
     if (e && e.name === 'AbortError') return;
-    try { await navigator.clipboard.writeText(LINK_PUBLICO); toast('Link da amostra copiado.'); }
-    catch (_) { prompt('Copie o link da amostra e do e-book:', LINK_PUBLICO); }
+    try { await navigator.clipboard.writeText(dados.url); toast('Link copiado.'); }
+    catch (_) { prompt('Copie o link:', dados.url); }
   }
 }
 async function instalar() {
@@ -184,23 +185,39 @@ function mostrarConviteInstalarAmostra() {
   fundo.querySelector('[data-modal-install]').focus();
 }
 function ligarComuns() {
-  document.querySelectorAll('[data-share]').forEach(b => b.onclick = compartilhar);
+  document.querySelectorAll('[data-share]').forEach(b => b.onclick = () => compartilhar());
+  document.querySelectorAll('[data-share-artigo]').forEach(b => b.onclick = () => {
+    const a = artigos.find(x => x.slug === b.dataset.shareArtigo);
+    compartilhar({ title: a ? a.title : 'Artigo', text: a ? a.subtitle : '', url: 'https://giltonvasconcelos.github.io/links/biblioteca/#/artigo/' + b.dataset.shareArtigo });
+  });
   document.querySelectorAll('[data-install]').forEach(b => b.onclick = instalar);
 }
 async function carregarVolumes() { if (!volumes.length) volumes = await (await fetch('data/volumes.json')).json(); }
+async function carregarArtigos() { if (!artigos.length) artigos = await (await fetch('data/artigos.json')).json(); }
 function totalSecoes() { return livro && livro.sections ? livro.sections.length : 15; }
 function progressoLivro() {
   const p = estado.progresso || {};
   return p.capitulo != null ? Math.round(((p.capitulo + 1) / totalSecoes()) * 100) : 0;
 }
 
-async function biblioteca() {
-  await carregarVolumes(); const p = estado.progresso;
-  const liberado = acesso.estado === 'liberado' && livro;
-  app.innerHTML = `<section class="hero-biblioteca">
- <h1>Biblioteca</h1><p class="sub">Leituras curtas para o que pesa no cotidiano.</p>
- <button class="faixa-instalar" data-install><strong>Instalar e-book para ler depois</strong><span>Acesso rápido, mesmo sem internet</span></button></section>
- <section class="grade">${volumes.map(v => `<article class="card">
+function abasBiblioteca(ativa) {
+  const aba = (id, rotulo) => `<a class="aba${ativa === id ? ' ativa' : ''}" href="#/${id}" ${ativa === id ? 'aria-current="page"' : ''}>${rotulo}</a>`;
+  return `<nav class="abas" aria-label="Séries da biblioteca">${aba('artigos', 'Artigos')}${aba('ebooks', 'E-books')}${aba('livros', 'Livros')}</nav>`;
+}
+function menuInferior(ativa) {
+  const item = (id, rotulo, icone) => `<a href="#/${id}" class="${ativa === id ? 'ativo' : ''}" ${ativa === id ? 'aria-current="page"' : ''}><span aria-hidden="true">${icone}</span>${rotulo}</a>`;
+  return `<nav class="menu-inferior" aria-label="Biblioteca">${item('biblioteca', 'Início', '⌂')}${item('artigos', 'Artigos', '☰')}${item('ebooks', 'E-books', '▦')}${item('livros', 'Livros', '▤')}</nav>`;
+}
+function cardArtigo(a) {
+  return `<article class="card-artigo" data-busca="${(a.title + ' ' + a.tag + ' ' + a.subtitle).toLowerCase()}">
+ <a class="card-artigo-img" href="#/artigo/${a.slug}"><img src="${a.image}" alt="" loading="lazy"><span class="ouvir-pill">♪ Ouvir</span></a>
+ <p class="card-artigo-tag">${a.tag} · ${a.minutes} min</p>
+ <h3><a href="#/artigo/${a.slug}">${a.title}</a></h3><p>${a.subtitle}</p>
+ <div class="botoes"><a class="botao" href="#/artigo/${a.slug}">Ler</a>
+ <a class="botao secundario" href="#/artigo/${a.slug}" data-ouvir-artigo="${a.slug}">♪ Ouvir</a></div></article>`;
+}
+function cardVolume(v, liberado, p) {
+  return `<article class="card" data-busca="${(v.title + ' ' + v.subtitle).toLowerCase()}">
  ${(window.CAPAS && window.CAPAS[v.id])
     ? `<img class="capa-real" src="${window.CAPAS[v.id]}" alt="Capa de ${v.title}">`
     : `<div class="capa-placeholder"><div><strong>${v.title}</strong><span>${v.subtitle}</span></div></div>`}
@@ -216,19 +233,130 @@ async function biblioteca() {
  <a class="botao" href="#/amostra">Ler amostra grátis</a>
  <a class="botao secundario" href="${LINK_PUBLICO}">Comprar — R$ 10,32</a></div>`)
     : `<div class="botoes"><button class="botao secundario" disabled>Em breve</button></div>`}
- </article>`).join('')}</section>
- <div class="botoes botoes-topo">
- <button class="botao secundario" data-share>Compartilhar amostra</button>
- <a class="botao secundario" href="#/codigo">Tenho um código</a></div>
- ${acesso.estado === 'verificando' ? '<div class="aviso">Confirmando seu acesso…</div>' : ''}
+ </article>`;
+}
+function avisosAcesso(liberado) {
+  return `${acesso.estado === 'verificando' ? '<div class="aviso">Confirmando seu acesso…</div>' : ''}
  ${acesso.mensagem ? `<div class="aviso">${acesso.mensagem}</div>` : ''}
  ${!liberado && acesso.estado !== 'verificando' ? `<div class="aviso"><strong>Esgotamento</strong> fica liberado aqui depois da compra.
  <p>Compreu? Abra o link enviado ao seu e-mail, ou cole o código em “Tenho um código”.</p>
  <div class="botoes"><a class="botao" href="#/amostra">Ler a amostra gratuita</a>
  <a class="botao secundario" href="${LINK_PUBLICO}">Comprar — R$ 10,32</a>
- <a class="botao secundario" href="#/codigo">Tenho um código</a></div></div>` : ''}
-`;
+ <a class="botao secundario" href="#/codigo">Tenho um código</a></div></div>` : ''}`;
+}
+function ligarBuscaBiblioteca() {
+  const campo = $('#busca-biblioteca'); if (!campo) return;
+  campo.oninput = () => {
+    const termo = campo.value.trim().toLowerCase();
+    document.querySelectorAll('[data-busca]').forEach(c => {
+      c.hidden = !!termo && !c.dataset.busca.includes(termo);
+    });
+  };
+  document.querySelectorAll('[data-ouvir-artigo]').forEach(b => b.onclick = () =>
+    localStorage.setItem('escuta-ouvir-artigo', b.dataset.ouvirArtigo));
+}
+async function biblioteca() {
+  await Promise.all([carregarVolumes(), carregarArtigos()]);
+  const p = estado.progresso, liberado = acesso.estado === 'liberado' && livro;
+  const destaques = ['o-sujeito-cansado', 'a-mensagem-que-nao-foi-respondida', 'estou-bem-mas-nao-estou-curada']
+    .map(slug => artigos.find(a => a.slug === slug)).filter(Boolean);
+  const ultimo = estado.ultimoArtigo;
+  const continuar = liberado && p
+    ? `<a class="continue-lendo" href="#/ler/esgotamento/${p.capitulo}"><strong>Esgotamento</strong><span>${progressoLivro()}% lido · continuar leitura</span><span class="continue-barra"><span style="width:${progressoLivro()}%"></span></span></a>`
+    : (ultimo ? `<a class="continue-lendo" href="#/artigo/${ultimo.slug}"><strong>${ultimo.titulo}</strong><span>Artigo · continuar lendo</span></a>`
+      : `<a class="continue-lendo" href="#/amostra"><strong>Esgotamento</strong><span>Capítulo 1 · amostra grátis</span></a>`);
+  app.innerHTML = `<section class="hero-biblioteca">
+ <div class="hero-linha"><div><h1>Biblioteca</h1><p class="sub">Artigos, e-books e livros de Gilton Vasconcelos</p></div>
+ <button class="botao instalar-topo" data-install>Instalar</button></div>
+ <label class="busca-biblioteca"><span class="sr-only">Buscar título ou tema</span>
+ <input id="busca-biblioteca" type="search" placeholder="Buscar título ou tema…"></label>
+ ${abasBiblioteca('')}
+ </section>
+ <section class="secao-biblioteca"><h2>Continue lendo</h2>${continuar}</section>
+ <section class="secao-biblioteca"><div class="secao-cab"><h2>Artigos</h2><a href="#/artigos">Ver todos ›</a></div>
+ <p class="sub">Do Amor e Psicanálise · leitura e áudio grátis</p>
+ <div class="grade-artigos">${destaques.map(cardArtigo).join('')}</div></section>
+ <section class="secao-biblioteca"><div class="secao-cab"><h2>E-books</h2><a href="#/ebooks">Ver todos ›</a></div>
+ <p class="sub">Série Escuta do Cotidiano</p>
+ <div class="grade">${volumes.slice(0, 3).map(v => cardVolume(v, liberado, p)).join('')}</div></section>
+ <section class="secao-biblioteca"><div class="secao-cab"><h2>Livros</h2><a href="#/livros">Ver todos ›</a></div>
+ <article class="card-livro" data-busca="o sistema emocional humano livro">
+ <h3>O Sistema Emocional Humano</h3><p>Livro em preparação · 69 capítulos</p>
+ <a class="botao" href="#/livros">Em breve</a></article></section>
+ <div class="botoes botoes-topo">
+ <button class="botao secundario" data-share>Compartilhar amostra</button>
+ <a class="botao secundario" href="#/codigo">Tenho um código</a></div>
+ ${avisosAcesso(liberado)}
+ ${menuInferior('biblioteca')}`;
+  ligarComuns(); ligarBuscaBiblioteca(); atualizarBotoesInstalar(); window.scrollTo(0, 0);
+}
+async function telaArtigos() {
+  await carregarArtigos();
+  app.innerHTML = `<section class="hero-biblioteca"><h1>Artigos</h1>
+ <p class="sub">Matérias do Amor e Psicanálise · leitura e áudio grátis</p>
+ <label class="busca-biblioteca"><span class="sr-only">Buscar artigo</span>
+ <input id="busca-biblioteca" type="search" placeholder="Buscar título ou tema…"></label>
+ ${abasBiblioteca('artigos')}</section>
+ <section class="grade-artigos grade-artigos-todos">${artigos.map(cardArtigo).join('')}</section>
+ ${menuInferior('artigos')}`;
+  ligarComuns(); ligarBuscaBiblioteca(); window.scrollTo(0, 0);
+}
+async function telaEbooks() {
+  await carregarVolumes();
+  const p = estado.progresso, liberado = acesso.estado === 'liberado' && livro;
+  app.innerHTML = `<section class="hero-biblioteca"><h1>E-books</h1>
+ <p class="sub">Série Escuta do Cotidiano · amostra grátis e compra direta</p>
+ ${abasBiblioteca('ebooks')}</section>
+ <section class="grade">${volumes.map(v => cardVolume(v, liberado, p)).join('')}</section>
+ <div class="botoes botoes-topo">
+ <button class="botao secundario" data-share>Compartilhar amostra</button>
+ <a class="botao secundario" href="#/codigo">Tenho um código</a></div>
+ ${avisosAcesso(liberado)}
+ ${menuInferior('ebooks')}`;
   ligarComuns(); window.scrollTo(0, 0);
+}
+function telaLivros() {
+  app.innerHTML = `<section class="hero-biblioteca"><h1>Livros</h1>
+ <p class="sub">Livros de Gilton Vasconcelos, separados dos e-books</p>
+ ${abasBiblioteca('livros')}</section>
+ <article class="card-livro"><span class="selo">Em preparação · 2027</span>
+ <h2>O Sistema Emocional Humano</h2>
+ <p>Livro de reflexões sobre a existência: 69 capítulos sobre as emoções que nos movem — amizade, amor, medo, alegria — em linguagem simples. Em revisão; lançamento previsto para março de 2027.</p>
+ <div class="botoes"><a class="botao" href="#/artigo/o-sistema-emocional-humano">Conhecer o livro</a>
+ <button class="botao secundario" disabled>Em breve</button></div></article>
+ ${menuInferior('livros')}`;
+  ligarComuns(); window.scrollTo(0, 0);
+}
+async function telaArtigo(slug) {
+  await carregarArtigos();
+  const a = artigos.find(x => x.slug === slug);
+  if (!a) {
+    app.innerHTML = `<section class="leitor"><h1>Artigo não encontrado</h1>
+ <div class="botoes"><a class="botao" href="#/artigos">Ver os artigos</a></div></section>${menuInferior('artigos')}`;
+    return;
+  }
+  estado.ultimoArtigo = { slug: a.slug, titulo: a.title }; salvar();
+  const idx = artigos.indexOf(a), proximo = artigos[(idx + 1) % artigos.length];
+  app.innerHTML = `<article class="leitor artigo-aberto">
+ <div class="leitura-topo">${barraSuperior(true, { href: '#/artigos', rotulo: 'Artigos', aria: 'Voltar aos artigos', shareArtigo: a.slug })}
+ ${barraAcessibilidade(a.audio, 'este artigo')}</div>
+ <span class="selo">Artigo · Amor e Psicanálise</span>
+ <h1>${a.title}</h1>
+ <p class="sub">${a.subtitle}</p>
+ <p class="artigo-meta">Por Gilton Vasconcelos · ${a.minutes} min de leitura · áudio grátis</p>
+ <div class="amostra-texto artigo-texto">${a.html}</div>
+ <div class="aviso"><strong>Continue a conversa:</strong> leia o próximo artigo,
+ <a href="#/artigo/${proximo.slug}">${proximo.title}</a>, ou conheça o
+ <a href="https://giltonvasconcelos.github.io/amorepsicanalise/servicos.html">atendimento clínico</a>.
+ Conteúdo reflexivo sobre saúde mental; não substitui acompanhamento profissional.</div>
+ <div class="botoes"><a class="botao secundario" href="#/artigos">Todos os artigos</a>
+ <button class="botao secundario" data-share-artigo="${a.slug}">Compartilhar</button></div>
+ </article>${menuInferior('artigos')}`;
+  ligarComuns(); ligarAcessibilidade(); window.scrollTo(0, 0);
+  if (localStorage.getItem('escuta-ouvir-artigo') === a.slug) {
+    localStorage.removeItem('escuta-ouvir-artigo');
+    const btn = $('#btn-ouvir'); if (btn) btn.click();
+  }
 }
 
 // ---- Player de voz (Voz A) + barra de acessibilidade ----
@@ -263,10 +391,11 @@ function barraAcessibilidade(audioSrc, rotuloAudio, extras) {
 }
 const ICONE_LIVROS = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 4h5v16H5zM14 4h5v16h-5z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></svg>';
 const ICONE_ENVIAR = '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="6" cy="12" r="2.6" fill="none" stroke="currentColor" stroke-width="2"/><circle cx="17" cy="5" r="2.6" fill="none" stroke="currentColor" stroke-width="2"/><circle cx="17" cy="19" r="2.6" fill="none" stroke="currentColor" stroke-width="2"/><path d="M8.3 10.8 14.7 6.4M8.3 13.2l6.4 4.4" stroke="currentColor" stroke-width="2"/></svg>';
-function barraSuperior(temAudio) {
+function barraSuperior(temAudio, voltar) {
+  const v = voltar || { href: '#/biblioteca', rotulo: 'Livros', aria: 'Biblioteca' };
   return `<div class="barra-leitura" role="toolbar" aria-label="Controles de leitura">
- <a class="barra-icone" href="#/biblioteca" aria-label="Biblioteca">${ICONE_LIVROS}<span>Livros</span></a>
- <button class="barra-icone" data-share aria-label="Compartilhar">${ICONE_ENVIAR}<span>Enviar</span></button>
+ <a class="barra-icone" href="${v.href}" aria-label="${v.aria}">${ICONE_LIVROS}<span>${v.rotulo}</span></a>
+ <button class="barra-icone" ${v.shareArtigo ? `data-share-artigo="${v.shareArtigo}"` : 'data-share'} aria-label="Compartilhar">${ICONE_ENVIAR}<span>Enviar</span></button>
  <button id="btn-acessibilidade" aria-expanded="false" aria-controls="painel-acessibilidade" aria-label="Ajustes de letra e aparência">Letra</button>
  <button id="btn-rolagem" class="rolar-fixo" aria-pressed="false" aria-label="Iniciar rolagem automática da leitura" title="Rolagem automática">▶ Rolar</button>
  <button id="rolagem-menos" class="rolagem-passo" aria-label="Diminuir velocidade da rolagem">−</button>
@@ -588,13 +717,17 @@ function final() {
   app.innerHTML = `<section class="leitor hero"><span class="selo">Fim da leitura</span><h1>Continue a escuta</h1>
  <p class="sub">Outros volumes da série ficarão disponíveis nesta biblioteca, no mesmo formato de leitura.</p>
  <div class="botoes" style="justify-content:center"><a class="botao" href="#/biblioteca">Biblioteca Escuta do Cotidiano</a>
- <a class="botao secundario" href="https://giltonvasconcelos.github.io/amorepsicanalise/loja.html">Biblioteca Amor e Psicanálise</a>
+ <a class="botao secundario" href="#/livros">Livros</a>
  <button class="botao secundario" data-share>Compartilhar amostra</button></div></section>`;
   ligarComuns();
 }
 function rota() {
   const h = location.hash || '#/biblioteca'; $('#progresso span').style.width = '0';
-  if (h.startsWith('#/ler/')) leitor(h.split('/')[3]);
+  if (h.startsWith('#/artigo/')) telaArtigo(h.split('/')[2]);
+  else if (h === '#/artigos') telaArtigos();
+  else if (h === '#/ebooks') telaEbooks();
+  else if (h === '#/livros') telaLivros();
+  else if (h.startsWith('#/ler/')) leitor(h.split('/')[3]);
   else if (h === '#/sumario') sumario();
   else if (h === '#/buscar') buscar();
   else if (h === '#/amostra') amostra();
