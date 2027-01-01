@@ -1,9 +1,9 @@
 // Service worker público: só a casca do app. Nenhum conteúdo do livro vai no pacote;
 // capítulos e imagens chegam depois da validação, por URLs assinadas, e ficam
 // guardados neste aparelho no cache "escuta-conteudo-v1" para leitura offline.
-const CACHE = 'escuta-biblioteca-v15-artigos';
+const CACHE = 'escuta-biblioteca-v16-estetica-contato';
 const CACHE_CONTEUDO = 'escuta-conteudo-v1';
-const CASCA = ['./', 'index.html', 'css/app.css?v=20270101-artigos', 'js/capas.js?v=20270101-artigos', 'js/app.js?v=20270101-artigos', 'manifest.webmanifest',
+const CASCA = ['./', 'index.html', 'css/app.css?v=20270101-estetica-contato', 'js/capas.js?v=20270101-estetica-contato', 'js/app.js?v=20270101-estetica-contato', 'manifest.webmanifest',
   'data/volumes.json', 'data/artigos.json', '/amorepsicanalise/icons/icon-192.png', '/amorepsicanalise/icons/icon-512.png'];
 self.addEventListener('install', e => e.waitUntil(
   caches.open(CACHE).then(c => c.addAll(CASCA)).then(() => self.skipWaiting())));

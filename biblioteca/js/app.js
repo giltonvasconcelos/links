@@ -206,7 +206,61 @@ function abasBiblioteca(ativa) {
 }
 function menuInferior(ativa) {
   const item = (id, rotulo, icone) => `<a href="#/${id}" class="${ativa === id ? 'ativo' : ''}" ${ativa === id ? 'aria-current="page"' : ''}><span aria-hidden="true">${icone}</span>${rotulo}</a>`;
-  return `<nav class="menu-inferior" aria-label="Biblioteca">${item('biblioteca', 'Início', '⌂')}${item('artigos', 'Artigos', '☰')}${item('ebooks', 'E-books', '▦')}${item('livros', 'Livros', '▤')}</nav>`;
+  return `<nav class="menu-inferior" aria-label="Biblioteca">${item('biblioteca', 'Início', '⌂')}${item('artigos', 'Artigos', '☰')}${item('ebooks', 'E-books', '▦')}${item('livros', 'Livros', '▤')}${item('contato', 'Contato', '✉')}</nav>`;
+}
+function blocoContato(assunto) {
+  return `<section class="bloco-contato"><h2>Fale com Gilton</h2>
+ <p>Dúvida sobre este conteúdo, o e-book ou o atendimento? Escreva pelo formulário — a resposta chega ao e-mail que você informar.</p>
+ <div class="botoes"><a class="botao" href="#/contato${assunto ? '?assunto=' + encodeURIComponent(assunto) : ''}">Formulário de contato</a></div></section>`;
+}
+function telaContato() {
+  const m = location.hash.match(/[?&]assunto=([^&]+)/);
+  const assunto = m ? decodeURIComponent(m[1]) : 'Livro e e-books';
+  const opcoes = ['Livro e e-books', 'Artigos da biblioteca', 'Sessão inicial gratuita (30 min)', 'Atendimento clínico', 'Outro assunto'];
+  app.innerHTML = `<section class="leitor contato-tela"><span class="selo">Contato</span>
+ <h1>Vamos conversar?</h1>
+ <p class="sub">Preencha e envie: a resposta chega ao e-mail que você informar. Não envie relatos clínicos pelo formulário. Em crise: <strong>CVV 188</strong> · <strong>SAMU 192</strong>.</p>
+ <form class="form-contato" id="form-contato-bib" novalidate>
+ <label for="ct-nome">Seu nome</label>
+ <input id="ct-nome" autocomplete="name" required maxlength="120">
+ <label for="ct-email">Seu e-mail para retorno</label>
+ <input id="ct-email" type="email" autocomplete="email" required>
+ <label for="ct-assunto">Assunto</label>
+ <select id="ct-assunto">${opcoes.map(o => `<option${o === assunto ? ' selected' : ''}>${o}</option>`).join('')}</select>
+ <label for="ct-mensagem">Sua mensagem</label>
+ <textarea id="ct-mensagem" rows="6" required maxlength="4000" placeholder="Conte, em poucas linhas, o que você procura…"></textarea>
+ <label class="consent"><input id="ct-consentimento" type="checkbox" required>
+ <span>Autorizo o uso dos meus dados apenas para retorno deste contato (LGPD).</span></label>
+ <p class="erro" id="ct-erro" role="alert"></p>
+ <p class="sucesso" id="ct-status" role="status"></p>
+ <button class="botao" type="submit" id="ct-enviar">Enviar mensagem</button>
+ </form>
+ <div class="botoes"><a class="botao secundario" href="#/biblioteca">Voltar à biblioteca</a>
+ <a class="botao secundario" href="https://www.instagram.com/gilton__vasconcelos/" target="_blank" rel="noopener">Instagram</a></div>
+ </section>${menuInferior('contato')}`;
+  const form = $('#form-contato-bib'), erro = $('#ct-erro'), status = $('#ct-status'), enviar = $('#ct-enviar');
+  form.onsubmit = async e => {
+    e.preventDefault(); erro.textContent = ''; status.textContent = '';
+    const nome = $('#ct-nome').value.trim(), email = $('#ct-email').value.trim().toLowerCase();
+    const assuntoSel = $('#ct-assunto').value, mensagem = $('#ct-mensagem').value.trim();
+    if (!nome) { erro.textContent = 'Informe seu nome.'; return; }
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(email)) { erro.textContent = 'Confira o e-mail: ele precisa estar completo.'; return; }
+    if (!mensagem) { erro.textContent = 'Escreva sua mensagem.'; return; }
+    if (!$('#ct-consentimento').checked) { erro.textContent = 'Marque a autorização para enviarmos.'; return; }
+    enviar.disabled = true; enviar.textContent = 'Enviando…';
+    try {
+      const resp = await fetch('https://formspree.io/f/xaejdzpy', {
+        method: 'POST', headers: { 'Content-Type': 'application/json', 'Accept': 'application/json' },
+        body: JSON.stringify({ nome, contato: email, email, assunto: assuntoSel, mensagem,
+          subject: '[Biblioteca] ' + assuntoSel + ' — ' + nome, pagina: location.pathname + location.hash }),
+      });
+      if (!resp.ok) throw new Error('falha');
+      form.reset(); status.textContent = 'Mensagem enviada. Obrigado pelo contato — retorno em horário comercial.';
+    } catch (_) {
+      erro.textContent = 'Não foi possível enviar agora. Tente pelo Instagram @gilton__vasconcelos.';
+    } finally { enviar.disabled = false; enviar.textContent = 'Enviar mensagem'; }
+  };
+  ligarComuns(); window.scrollTo(0, 0);
 }
 function cardArtigo(a) {
   return `<article class="card-artigo" data-busca="${(a.title + ' ' + a.tag + ' ' + a.subtitle).toLowerCase()}">
@@ -312,6 +366,7 @@ async function telaEbooks() {
  <button class="botao secundario" data-share>Compartilhar amostra</button>
  <a class="botao secundario" href="#/codigo">Tenho um código</a></div>
  ${avisosAcesso(liberado)}
+ ${blocoContato('Livro e e-books')}
  ${menuInferior('ebooks')}`;
   ligarComuns(); window.scrollTo(0, 0);
 }
@@ -323,7 +378,8 @@ function telaLivros() {
  <h2>O Sistema Emocional Humano</h2>
  <p>Livro de reflexões sobre a existência: 69 capítulos sobre as emoções que nos movem — amizade, amor, medo, alegria — em linguagem simples. Em revisão; lançamento previsto para março de 2027.</p>
  <div class="botoes"><a class="botao" href="#/artigo/o-sistema-emocional-humano">Conhecer o livro</a>
- <button class="botao secundario" disabled>Em breve</button></div></article>
+ <button class="botao secundario" disabled>Em breve</button></div>
+ ${blocoContato('Livro e e-books')}</article>
  ${menuInferior('livros')}`;
   ligarComuns(); window.scrollTo(0, 0);
 }
@@ -349,6 +405,7 @@ async function telaArtigo(slug) {
  <a href="#/artigo/${proximo.slug}">${proximo.title}</a>, ou conheça o
  <a href="https://giltonvasconcelos.github.io/amorepsicanalise/servicos.html">atendimento clínico</a>.
  Conteúdo reflexivo sobre saúde mental; não substitui acompanhamento profissional.</div>
+ ${blocoContato('Artigos da biblioteca')}
  <div class="botoes"><a class="botao secundario" href="#/artigos">Todos os artigos</a>
  <button class="botao secundario" data-share-artigo="${a.slug}">Compartilhar</button></div>
  </article>${menuInferior('artigos')}`;
@@ -566,7 +623,7 @@ async function leitor(cap) {
  <div class="nav-cap">
  ${cap > 0 ? `<a class="botao secundario" href="#/ler/esgotamento/${cap - 1}">← Anterior</a>` : '<span></span>'}
  ${cap < livro.sections.length - 1 ? `<a class="botao" href="#/ler/esgotamento/${cap + 1}">Próximo →</a>` : `<a class="botao" href="#/final">Página final →</a>`}
- </div></article>`;
+ </div>${blocoContato('Livro e e-books')}</article>${menuInferior('ebooks')}`;
   ligarComuns();
   ligarAcessibilidade();
   $('#marcador').onclick = () => { estado.marcador = { capitulo: cap, titulo: sec.title }; salvar(); toast('Marcador salvo: ' + sec.title); };
@@ -677,7 +734,8 @@ async function amostra() {
  <a class="botao secundario" href="#/biblioteca">Biblioteca</a></div></div>
  <div class="aviso"><strong>Nota de cuidado</strong>
  <p>Cansaço persistente também pode ter causas físicas e pede avaliação profissional. Em sofrimento intenso ou emergência: <b>SAMU 192</b> · <b>CVV 188</b> (24h, gratuito e sigiloso).</p></div>
- </article>`;
+ ${blocoContato('Livro e e-books')}
+ </article>${menuInferior('ebooks')}`;
   ligarComuns(); ligarAcessibilidade();
   window.scrollTo(0, 0);
   setTimeout(mostrarConviteInstalarAmostra, 900);
@@ -730,6 +788,7 @@ function rota() {
   else if (h.startsWith('#/ler/')) leitor(h.split('/')[3]);
   else if (h === '#/sumario') sumario();
   else if (h === '#/buscar') buscar();
+  else if (h.startsWith('#/contato')) telaContato();
   else if (h === '#/amostra') amostra();
   else if (h === '#/codigo') codigo();
   else if (h === '#/ajuda') ajuda();

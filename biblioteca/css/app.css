@@ -195,3 +195,30 @@ main{padding-bottom:6.5rem}
 .artigo-texto figure{margin:1.2rem 0}.artigo-texto figcaption{color:var(--suave);font-size:.92rem;text-align:center}
 .artigo-texto h3{color:var(--vinho);line-height:1.25}
 @media(max-width:560px){.grade-artigos{grid-template-columns:1fr 1fr;gap:.7rem}.card-artigo h3{font-size:1.02rem}.card-artigo p{font-size:.85rem}.card-artigo .botoes{flex-direction:column;gap:.45rem}.secao-cab h2,.secao-biblioteca>h2{font-size:1.55rem}.hero-linha h1{font-size:2.2rem}}
+
+/* Estética + contato 01/01/2027: enquadramento, espaços, menu 5 itens */
+main{max-width:980px;padding-left:1.1rem;padding-right:1.1rem}
+.hero-biblioteca,.secao-biblioteca{margin-left:auto;margin-right:auto}
+.grade,.grade-artigos{align-items:stretch}
+.card,.card-artigo{display:flex;flex-direction:column;height:100%}
+.card .botoes,.card-artigo .botoes{margin-top:auto;padding-top:.8rem}
+.card .capa-real{object-fit:contain;background:var(--superficie)}
+.card-artigo-img img{object-fit:contain;background:#EFE6DA}
+html[data-theme=escuro] .card-artigo-img img{background:#20242E}
+.card h2,.card-artigo h3{overflow-wrap:break-word}
+.leitor{padding-bottom:1rem}
+.artigo-aberto .amostra-texto img,.amostra-texto img{max-width:100%;height:auto;display:block;margin-left:auto;margin-right:auto}
+.bloco-contato{background:var(--superficie);border:1px solid var(--borda);border-radius:20px;padding:1.15rem;margin:1.6rem 0 1rem;box-shadow:0 8px 24px #00000012}
+.bloco-contato h2{color:var(--azul);margin:.1rem 0 .4rem;line-height:1.2}
+.bloco-contato p{font-family:Arial,sans-serif;color:var(--suave);margin:.2rem 0}
+.bloco-contato .botao{min-height:52px;display:inline-flex;align-items:center}
+.form-contato{display:grid;gap:.35rem;margin-top:1rem}
+.form-contato select,.form-contato textarea{width:100%;padding:.9rem;border:1px solid var(--borda);border-radius:12px;background:var(--superficie);color:var(--texto);font-size:1.05rem;font-family:Arial,sans-serif;margin:.3rem 0 .9rem}
+.form-contato input{min-height:52px;font-size:1.05rem}
+.form-contato .consent{display:flex;gap:.6rem;align-items:flex-start;font-family:Arial,sans-serif;font-weight:normal}
+.form-contato .consent input{width:24px;height:24px;min-height:24px;margin-top:.15rem;flex:none}
+.form-contato .botao{min-height:56px;font-size:1.05rem}
+.sucesso{color:#1E6B3A;font-weight:bold;font-family:Arial,sans-serif}
+html[data-theme=escuro] .sucesso{color:#8FE3B5}
+.menu-inferior a{font-size:.8rem;min-width:0}
+@media(max-width:560px){main{padding-left:.9rem;padding-right:.9rem;padding-bottom:7rem}.menu-inferior a{font-size:.74rem}.bloco-contato{padding:1rem}}
