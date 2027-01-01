@@ -188,7 +188,10 @@ function ligarComuns() {
   document.querySelectorAll('[data-share]').forEach(b => b.onclick = () => compartilhar());
   document.querySelectorAll('[data-share-artigo]').forEach(b => b.onclick = () => {
     const a = artigos.find(x => x.slug === b.dataset.shareArtigo);
-    compartilhar({ title: a ? a.title : 'Artigo', text: a ? a.subtitle : '', url: 'https://giltonvasconcelos.github.io/links/biblioteca/#/artigo/' + b.dataset.shareArtigo });
+    // Deep link com ?artigo= (não #/artigo/): o fragmento se perde ao abrir
+    // pelo app instalado e em alguns aplicativos, caindo na página geral.
+    const url = 'https://giltonvasconcelos.github.io/links/biblioteca/?artigo=' + encodeURIComponent(b.dataset.shareArtigo);
+    compartilhar({ title: a ? a.title : 'Artigo', text: (a && a.subtitle ? a.subtitle + '\n' : '') + url, url });
   });
   document.querySelectorAll('[data-install]').forEach(b => b.onclick = instalar);
 }
@@ -401,14 +404,13 @@ async function telaArtigo(slug) {
   estado.ultimoArtigo = { slug: a.slug, titulo: a.title }; salvar();
   const idx = artigos.indexOf(a), proximo = artigos[(idx + 1) % artigos.length];
   app.innerHTML = `<article class="leitor artigo-aberto">
- <div class="leitura-topo">${barraSuperior(!!a.audio, { href: '#/artigos', rotulo: 'Artigos', aria: 'Voltar aos artigos', shareArtigo: a.slug })}
+ <div class="leitura-topo">${barraSuperior(true, { href: '#/artigos', rotulo: 'Artigos', aria: 'Voltar aos artigos', shareArtigo: a.slug })}
  ${barraAcessibilidade(a.audio, 'este artigo')}</div>
  <span class="selo">Artigo · Amor e Psicanálise</span>
  <h1>${a.title}</h1>
  <p class="sub">${a.subtitle}</p>
- <p class="artigo-meta">Por Gilton Vasconcelos · ${a.minutes} min de leitura ${a.audio ? ' · áudio grátis' : ''}</p>
+ <p class="artigo-meta">Por Gilton Vasconcelos · ${a.minutes} min de leitura · áudio grátis</p>
  <div class="amostra-texto artigo-texto">${a.html}</div>
- ${a.youtube ? `<section class="bloco-contato"><h2>Podcast Conexões</h2><p>Este artigo é a versão em texto do episódio. Assista ao episódio completo no YouTube.</p><div class="botoes"><a class="botao" href="${a.youtube}" target="_blank" rel="noopener">▶ Assistir ao episódio no YouTube</a></div></section>` : ''}
  <div class="aviso"><strong>Continue a conversa:</strong> leia o próximo artigo,
  <a href="#/artigo/${proximo.slug}">${proximo.title}</a>, ou conheça o
  <a href="https://giltonvasconcelos.github.io/amorepsicanalise/servicos.html">atendimento clínico</a>.
@@ -788,7 +790,8 @@ function final() {
   ligarComuns();
 }
 function rota() {
-  const h = location.hash || '#/biblioteca'; $('#progresso span').style.width = '0';
+  const slugUrl = new URLSearchParams(location.search).get('artigo');
+  const h = location.hash || (slugUrl ? '#/artigo/' + slugUrl : '#/biblioteca'); $('#progresso span').style.width = '0';
   if (h.startsWith('#/artigo/')) telaArtigo(h.split('/')[2]);
   else if (h === '#/artigos') telaArtigos();
   else if (h === '#/ebooks') telaEbooks();
@@ -811,6 +814,13 @@ window.addEventListener('scroll', () => {
   if (m) { clearTimeout(window._prog); window._prog = setTimeout(() => { estado.progresso = { capitulo: +m[1], scroll: scrollY }; salvar(); }, 250); }
 });
 guardarTokenDaUrl();
+// Deep link compartilhado ?artigo=slug: abre direto no artigo certo.
+(function abrirArtigoDaUrl() {
+  const slug = new URLSearchParams(location.search).get('artigo');
+  if (slug && /^[a-z0-9-]+$/i.test(slug) && !location.hash.startsWith('#/artigo/')) {
+    history.replaceState(null, '', location.pathname + '#/artigo/' + encodeURIComponent(slug));
+  }
+})();
 if (tokenSalvo()) {
   app.innerHTML = '<p class="carregando">Confirmando seu acesso…</p>';
   validarAcesso().then(rota);
