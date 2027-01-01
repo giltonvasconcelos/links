@@ -116,7 +116,7 @@ async function validarAcesso() {
       return;
     }
     if (dados.error === 'device_limit') {
-      acesso = { estado: 'bloqueado', mensagem: 'Este acesso já está em uso em 3 aparelhos, que é o limite. Abra pelo link do e-mail em um dos aparelhos já liberados ou peça ajuda.' };
+      acesso = { estado: 'bloqueado', mensagem: 'Este e-book já está liberado em outro aparelho. Cada compra funciona em 1 aparelho só. Se trocou de aparelho, peça ajuda pelo formulário de contato.' };
     } else if (resp.status === 401) {
       acesso = { estado: 'bloqueado', mensagem: 'Este link de acesso não foi reconhecido. Confira se abriu o link completo enviado ao e-mail da compra.' };
     } else {
@@ -306,7 +306,7 @@ function avisosAcesso(liberado) {
  <p>Compreu? Abra o link enviado ao seu e-mail, ou cole o código em “Tenho um código”.</p>
  <div class="botoes"><a class="botao" href="#/amostra">Ler a amostra gratuita</a>
  <a class="botao secundario" href="${LINK_PUBLICO}">Comprar — R$ 10,32</a>
- <a class="botao secundario" href="#/codigo">Tenho um código</a></div></div>` : ''}`;
+ <a class="botao secundario" href="#/meus-ebooks">Meus e-books</a></div></div>` : ''}`;
 }
 function ligarBuscaBiblioteca() {
   const campo = $('#busca-biblioteca'); if (!campo) return;
@@ -336,6 +336,10 @@ async function biblioteca() {
  <input id="busca-biblioteca" type="search" placeholder="Buscar título ou tema…"></label>
  ${abasBiblioteca('')}
  </section>
+ <section class="secao-biblioteca"><div class="secao-cab"><h2>Meus e-books</h2><a href="#/meus-ebooks">Abrir ›</a></div>
+ ${liberado
+   ? `<a class="continue-lendo" href="#/ler/esgotamento/${p ? p.capitulo : 0}"><strong>Esgotamento</strong><span>Liberado neste aparelho · ${progressoLivro()}% lido</span></a>`
+   : `<a class="continue-lendo" href="#/meus-ebooks"><strong>Já comprou?</strong><span>Entre com o código enviado ao e-mail da compra</span></a>`}</section>
  <section class="secao-biblioteca"><h2>Continue lendo</h2>${continuar}</section>
  <section class="secao-biblioteca"><div class="secao-cab"><h2>Artigos</h2><a href="#/artigos">Ver todos ›</a></div>
  <p class="sub">Do Amor e Psicanálise · leitura e áudio grátis</p>
@@ -349,7 +353,7 @@ async function biblioteca() {
  <a class="botao" href="#/livros">Em breve</a></article></section>
  <div class="botoes botoes-topo">
  <button class="botao secundario" data-share>Compartilhar amostra</button>
- <a class="botao secundario" href="#/codigo">Tenho um código</a></div>
+ <a class="botao secundario" href="#/meus-ebooks">Meus e-books</a></div>
  ${avisosAcesso(liberado)}
  ${menuInferior('biblioteca')}`;
   ligarComuns(); ligarBuscaBiblioteca(); atualizarBotoesInstalar(); window.scrollTo(0, 0);
@@ -374,7 +378,7 @@ async function telaEbooks() {
  <section class="grade">${volumes.map(v => cardVolume(v, liberado, p)).join('')}</section>
  <div class="botoes botoes-topo">
  <button class="botao secundario" data-share>Compartilhar amostra</button>
- <a class="botao secundario" href="#/codigo">Tenho um código</a></div>
+ <a class="botao secundario" href="#/meus-ebooks">Meus e-books</a></div>
  ${avisosAcesso(liberado)}
  ${blocoContato('Livro e e-books')}
  ${menuInferior('ebooks')}`;
@@ -618,7 +622,7 @@ function semAcesso() {
  <div class="aviso">${acesso.mensagem || 'Este e-book fica liberado depois da compra, pelo link enviado ao seu e-mail.'}</div>
  <div class="botoes"><a class="botao" href="#/amostra">Ler a amostra gratuita</a>
  <a class="botao secundario" href="${LINK_PUBLICO}">Comprar — R$ 10,32</a>
- <a class="botao secundario" href="#/codigo">Tenho um código</a>
+ <a class="botao secundario" href="#/meus-ebooks">Meus e-books</a>
  <a class="botao secundario" href="#/biblioteca">Biblioteca</a></div></section>`;
   ligarComuns();
 }
@@ -752,10 +756,82 @@ async function amostra() {
   setTimeout(mostrarConviteInstalarAmostra, 900);
 }
 
+function meusEbooks() {
+  const liberado = acesso.estado === 'liberado' && livro;
+  const emailSalvo = localStorage.getItem('escuta-email') || '';
+  app.innerHTML = `<section class="leitor"><h1>Meus e-books</h1>
+ ${liberado ? `<div class="aviso"><strong>Esgotamento — O cansaço que não passa</strong>
+ <p>Liberado neste aparelho${emailSalvo ? ' · ' + emailSalvo : ''} · ${progressoLivro()}% lido</p>
+ <div class="botoes"><a class="botao" href="#/ler/esgotamento/${estado.progresso ? estado.progresso.capitulo : 0}">Continuar leitura</a>
+ <a class="botao secundario" href="#/sumario">Sumário</a>${botaoInstalar()}</div></div>`
+ : `<p class="sub">Informe o <strong>e-mail da compra</strong>. Enviamos um código de 6 dígitos para você entrar. Cada compra funciona em <strong>1 aparelho só</strong>.</p>
+ <form class="form-amostra" id="form-login" novalidate>
+ <label for="login-email">E-mail da compra</label>
+ <input id="login-email" type="email" autocomplete="email" required value="${emailSalvo}">
+ <div id="login-codigo-bloco" hidden>
+ <label for="login-codigo">Código de 6 dígitos</label>
+ <input id="login-codigo" inputmode="numeric" autocomplete="one-time-code" maxlength="6" placeholder="000000">
+ </div>
+ <p class="erro" id="login-erro" role="alert"></p>
+ <button class="botao" type="submit" id="login-enviar">Receber código por e-mail</button>
+ </form>
+ <div class="botoes"><a class="botao secundario" href="#/codigo">Tenho o link de acesso</a>
+ <a class="botao secundario" href="#/amostra">Ler amostra grátis</a></div>`}
+ ${menuInferior('ebooks')}</section>`;
+  ligarComuns(); atualizarBotoesInstalar(); window.scrollTo(0, 0);
+  const form = $('#form-login'); if (!form) return;
+  let etapa = 'email';
+  form.onsubmit = async e => {
+    e.preventDefault();
+    const email = $('#login-email').value.trim().toLowerCase();
+    const erro = $('#login-erro'), enviar = $('#login-enviar');
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(email)) { erro.textContent = 'Informe um e-mail válido.'; return; }
+    erro.textContent = ''; enviar.disabled = true;
+    try {
+      if (etapa === 'email') {
+        enviar.textContent = 'Enviando código…';
+        const resp = await fetch(API + '/escuta-login-code', { method: 'POST',
+          headers: { 'content-type': 'application/json' },
+          body: JSON.stringify({ action: 'request', email }) });
+        if (!resp.ok) throw new Error('http_' + resp.status);
+        etapa = 'codigo';
+        $('#login-codigo-bloco').hidden = false;
+        $('#login-codigo').focus();
+        enviar.textContent = 'Entrar e liberar meu e-book';
+        toast('Se esse e-mail tiver compra, o código chega em instantes.');
+      } else {
+        const code = $('#login-codigo').value.trim();
+        if (!/^\d{6}$/.test(code)) { erro.textContent = 'Digite o código de 6 dígitos.'; return; }
+        enviar.textContent = 'Conferindo código…';
+        const resp = await fetch(API + '/escuta-login-code', { method: 'POST',
+          headers: { 'content-type': 'application/json' },
+          body: JSON.stringify({ action: 'verify', email, code, device_id: deviceId() }) });
+        const dados = await resp.json().catch(() => ({}));
+        if (resp.ok && dados.valid && dados.ebooks && dados.ebooks.length) {
+          localStorage.setItem('escuta-email', email);
+          localStorage.setItem('escuta-access-token', dados.ebooks[0].access_token);
+          acesso = { estado: 'verificando', mensagem: '' };
+          app.innerHTML = '<p class="carregando">Liberando seu e-book…</p>';
+          await validarAcesso();
+          toast(acesso.estado === 'liberado' ? 'E-book liberado. Boa leitura!' : 'Código aceito. Confira seu acesso.');
+          location.hash = '#/meus-ebooks'; rota(); return;
+        }
+        erro.textContent = dados.error === 'device_limit'
+          ? 'Este e-book já está liberado em outro aparelho. Cada compra funciona em 1 aparelho só.'
+          : dados.error === 'code_expired'
+          ? 'Código vencido ou já usado. Peça um novo.'
+          : 'Código não confere. Confira os 6 dígitos e tente de novo.';
+        if (dados.error === 'code_expired') { etapa = 'email'; $('#login-codigo-bloco').hidden = true; enviar.textContent = 'Receber código por e-mail'; }
+      }
+    } catch (_) {
+      erro.textContent = 'Não foi possível agora. Confira a conexão e tente de novo.';
+    } finally { enviar.disabled = false; }
+  };
+}
 function codigo() {
   app.innerHTML = `<section class="leitor"><h1>Abrir meu e-book</h1>
  <div class="aviso">Cole o <strong>link de acesso</strong> enviado ao e-mail da compra, ou só o código dele.
- O acesso vale para até 3 aparelhos.</div>
+ Cada compra funciona em 1 aparelho só.</div>
  <label for="cod">Link ou código de acesso</label>
  <input id="cod" placeholder="Cole aqui o link recebido por e-mail" autocomplete="off">
  <div class="botoes"><button class="botao" id="abrir">Liberar meu e-book</button>
@@ -777,7 +853,7 @@ function codigo() {
 function ajuda() {
   app.innerHTML = `<section class="leitor"><h1>Ajuda</h1>
  <div class="aviso"><h2>Instalar no celular</h2><p>Toque em Instalar. Se o aparelho não mostrar a opção, use o menu do navegador: “Instalar aplicativo” ou “Adicionar à tela inicial”. Depois de abrir uma vez com internet, a leitura funciona também sem conexão.</p>${botaoInstalar()}</div>
- <div class="aviso"><h2>Recuperar acesso</h2><p>Use o link enviado ao e-mail da compra. Se não encontrar, confira spam/lixo eletrônico. O acesso vale para até 3 aparelhos; para liberar em outro, abra primeiro em um aparelho já liberado ou peça ajuda pelo e-mail da compra.</p><a class="botao secundario" href="#/codigo">Tenho um código</a></div>
+ <div class="aviso"><h2>Recuperar acesso</h2><p>Use o link enviado ao e-mail da compra. Se não encontrar, confira spam/lixo eletrônico. Cada compra funciona em 1 aparelho só. Se trocou de aparelho, peça ajuda pelo formulário de contato informando o e-mail da compra.</p><a class="botao secundario" href="#/meus-ebooks">Meus e-books</a></div>
  <div class="aviso"><h2>Leitura</h2><p>A−/A+ ajusta a letra; o botão ◐ troca tema claro/escuro; Marcador guarda o capítulo; o progresso fica salvo neste aparelho.</p></div>
  <div class="botoes"><button class="botao secundario" data-share>Compartilhar amostra</button><a class="botao secundario" href="#/biblioteca">Biblioteca</a></div></section>`;
   ligarComuns();
@@ -802,6 +878,7 @@ function rota() {
   else if (h === '#/buscar') buscar();
   else if (h.startsWith('#/contato')) telaContato();
   else if (h === '#/amostra') amostra();
+  else if (h === '#/meus-ebooks') meusEbooks();
   else if (h === '#/codigo') codigo();
   else if (h === '#/ajuda') ajuda();
   else if (h === '#/final') final();
