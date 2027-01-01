@@ -401,13 +401,14 @@ async function telaArtigo(slug) {
   estado.ultimoArtigo = { slug: a.slug, titulo: a.title }; salvar();
   const idx = artigos.indexOf(a), proximo = artigos[(idx + 1) % artigos.length];
   app.innerHTML = `<article class="leitor artigo-aberto">
- <div class="leitura-topo">${barraSuperior(true, { href: '#/artigos', rotulo: 'Artigos', aria: 'Voltar aos artigos', shareArtigo: a.slug })}
+ <div class="leitura-topo">${barraSuperior(!!a.audio, { href: '#/artigos', rotulo: 'Artigos', aria: 'Voltar aos artigos', shareArtigo: a.slug })}
  ${barraAcessibilidade(a.audio, 'este artigo')}</div>
  <span class="selo">Artigo · Amor e Psicanálise</span>
  <h1>${a.title}</h1>
  <p class="sub">${a.subtitle}</p>
- <p class="artigo-meta">Por Gilton Vasconcelos · ${a.minutes} min de leitura · áudio grátis</p>
+ <p class="artigo-meta">Por Gilton Vasconcelos · ${a.minutes} min de leitura ${a.audio ? ' · áudio grátis' : ''}</p>
  <div class="amostra-texto artigo-texto">${a.html}</div>
+ ${a.youtube ? `<section class="bloco-contato"><h2>Podcast Conexões</h2><p>Este artigo é a versão em texto do episódio. Assista ao episódio completo no YouTube.</p><div class="botoes"><a class="botao" href="${a.youtube}" target="_blank" rel="noopener">▶ Assistir ao episódio no YouTube</a></div></section>` : ''}
  <div class="aviso"><strong>Continue a conversa:</strong> leia o próximo artigo,
  <a href="#/artigo/${proximo.slug}">${proximo.title}</a>, ou conheça o
  <a href="https://giltonvasconcelos.github.io/amorepsicanalise/servicos.html">atendimento clínico</a>.
