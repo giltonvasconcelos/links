@@ -763,7 +763,11 @@ function meusEbooks() {
  ${liberado ? `<div class="aviso"><strong>Esgotamento — O cansaço que não passa</strong>
  <p>Liberado neste aparelho${emailSalvo ? ' · ' + emailSalvo : ''} · ${progressoLivro()}% lido</p>
  <div class="botoes"><a class="botao" href="#/ler/esgotamento/${estado.progresso ? estado.progresso.capitulo : 0}">Continuar leitura</a>
- <a class="botao secundario" href="#/sumario">Sumário</a>${botaoInstalar()}</div></div>`
+ <a class="botao secundario" href="#/sumario">Sumário</a>${botaoInstalar()}</div></div>
+ ${localStorage.getItem('escuta-dono') === '1' ? `<div class="aviso"><h2>Perfil do dono</h2>
+ <p>Acesso de administrador neste mesmo aplicativo. Esta área só aparece para você, depois da sua entrada.</p>
+ <div class="botoes"><button class="botao" id="btn-painel-dono">Ver vendas e acessos</button></div>
+ <div id="painel-dono"></div></div>` : ''}`
  : `<p class="sub">Informe o <strong>e-mail da compra</strong>. Enviamos um código de 6 dígitos para você entrar. Cada compra funciona em <strong>1 aparelho só</strong>.</p>
  <form class="form-amostra" id="form-login" novalidate>
  <label for="login-email">E-mail da compra</label>
@@ -779,6 +783,21 @@ function meusEbooks() {
  <a class="botao secundario" href="#/amostra">Ler amostra grátis</a></div>`}
  ${menuInferior('ebooks')}</section>`;
   ligarComuns(); atualizarBotoesInstalar(); window.scrollTo(0, 0);
+  const btnPainel = $('#btn-painel-dono');
+  if (btnPainel) btnPainel.onclick = async () => {
+    btnPainel.disabled = true; btnPainel.textContent = 'Carregando…';
+    try {
+      const resp = await fetch(API + '/escuta-login-code', { method: 'POST',
+        headers: { 'content-type': 'application/json' },
+        body: JSON.stringify({ action: 'admin', access_token: tokenSalvo() }) });
+      const d = await resp.json().catch(() => ({}));
+      $('#painel-dono').innerHTML = resp.ok && d.valid
+        ? `<p><strong>${d.vendas_aprovadas}</strong> venda(s) aprovada(s) · <strong>R$ ${Number(d.receita_brl).toFixed(2).replace('.', ',')}</strong> · ${d.aparelhos_liberados} aparelho(s) liberado(s)</p>
+           ${(d.pedidos || []).map(o => `<p>${o.status === 'approved' ? '✓' : '•'} ${o.produto} · ${o.email} · R$ ${Number(o.valor || 0).toFixed(2).replace('.', ',')} · ${o.status}</p>`).join('')}`
+        : '<p>Não foi possível carregar. Entre de novo com seu código.</p>';
+    } catch (_) { $('#painel-dono').innerHTML = '<p>Sem conexão agora. Tente de novo.</p>'; }
+    btnPainel.disabled = false; btnPainel.textContent = 'Ver vendas e acessos';
+  };
   const form = $('#form-login'); if (!form) return;
   let etapa = 'email';
   form.onsubmit = async e => {
@@ -808,7 +827,7 @@ function meusEbooks() {
           body: JSON.stringify({ action: 'verify', email, code, device_id: deviceId() }) });
         const dados = await resp.json().catch(() => ({}));
         if (resp.ok && dados.valid && dados.ebooks && dados.ebooks.length) {
-          localStorage.setItem('escuta-email', email);
+          localStorage.setItem('escuta-email', email); if (dados.dono) localStorage.setItem('escuta-dono', '1'); else localStorage.removeItem('escuta-dono');
           localStorage.setItem('escuta-access-token', dados.ebooks[0].access_token);
           acesso = { estado: 'verificando', mensagem: '' };
           app.innerHTML = '<p class="carregando">Liberando seu e-book…</p>';
@@ -878,7 +897,7 @@ function rota() {
   else if (h === '#/buscar') buscar();
   else if (h.startsWith('#/contato')) telaContato();
   else if (h === '#/amostra') amostra();
-  else if (h === '#/meus-ebooks') meusEbooks();
+  else if (h === '#/meus-ebooks' || h === '#/admin') meusEbooks();
   else if (h === '#/codigo') codigo();
   else if (h === '#/ajuda') ajuda();
   else if (h === '#/final') final();
