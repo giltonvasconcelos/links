@@ -798,28 +798,33 @@ function meusEbooks() {
         const { resp, d } = await chamarAdmin({ action: 'admin' });
         const pedidos = d.pedidos || [];
         const ehTeste = o => /@(example\.com|testuser\.com|123\.com\.br)$/i.test(o.email || '') || /^test_user_/i.test(o.email || '');
-        const reais = pedidos.filter(o => !o.dono && !ehTeste(o));
-        const aprovadas = reais.filter(o => o.status === 'approved');
-        const pendentes = reais.filter(o => o.status === 'pending');
-        const encerrados = reais.filter(o => !['approved', 'pending'].includes(o.status));
-        const testes = pedidos.filter(ehTeste);
-        const donoAprovado = pedidos.find(o => o.dono && o.status === 'approved');
-        const donoPendentes = pedidos.filter(o => o.dono && o.status === 'pending').length;
-        const receita = aprovadas.reduce((t, o) => t + Number(o.valor || 0), 0);
-        const statusPt = { approved: 'Aprovado', pending: 'Aguardando pagamento', refunded: 'Reembolsado', cancelled: 'Cancelado', rejected: 'Recusado', charged_back: 'Estorno' };
+        // Só acessos aprovados de compra/cortesia (e o dono). Pendentes,
+        // encerrados e testes não aparecem mais na lista.
+        const acessos = pedidos.filter(o => o.status === 'approved' && !ehTeste(o));
+        const vendas = acessos.filter(o => !o.dono && Number(o.valor || 0) > 0);
+        const receita = vendas.reduce((t, o) => t + Number(o.valor || 0), 0);
+        const amostra = d.amostra || [];
         const esc = t => String(t ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
         const dataPt = o => o.data ? new Date(o.data).toLocaleDateString('pt-BR') : '';
-        const card = (o, acoes) => `<div class="aviso"><p>${o.status === 'approved' && !o.bloqueado ? '✓' : '⛔'} <strong>${esc(o.nome || o.email)}</strong>${o.dono ? ' (dono)' : ''}<br>
-               ${o.nome ? esc(o.email) + '<br>' : ''}Esgotamento · ${Number(o.valor || 0) > 0 && !o.dono ? 'R$ ' + Number(o.valor).toFixed(2).replace('.', ',') : 'Cortesia'} · ${statusPt[o.status] || o.status}${o.status === 'approved' && o.bloqueado ? ' · BLOQUEADO' : ''}${dataPt(o) ? ' · ' + dataPt(o) : ''} · limite de ${o.aparelhos} aparelho(s)</p>
-               ${acoes ? `<div class="botoes">
+        const card = o => `<div class="aviso"><p>${o.bloqueado ? '⛔' : '✓'} <strong>${esc(o.nome || o.email)}</strong>${o.dono ? ' (dono)' : ''}<br>
+               ${o.nome ? esc(o.email) + '<br>' : ''}Esgotamento · ${Number(o.valor || 0) > 0 && !o.dono ? 'R$ ' + Number(o.valor).toFixed(2).replace('.', ',') : 'Cortesia'} · Aprovado${o.bloqueado ? ' · BLOQUEADO' : ''}${dataPt(o) ? ' · ' + dataPt(o) : ''} · limite de ${o.aparelhos} aparelho(s)</p>
+               ${o.codigo ? `<div class="botoes"><button class="botao secundario" data-adm-ver-codigo="${o.id}">Ver código de acesso</button></div>
+               <div id="codigo-${o.id}" hidden>
+               <label>Código de acesso</label>
+               <input readonly value="${esc(o.codigo)}" onclick="this.select()">
+               <label>Link de acesso</label>
+               <input readonly value="${esc(o.link)}" onclick="this.select()">
+               </div>` : ''}
+               ${o.dono ? '' : `<div class="botoes">
                <button class="botao secundario" data-adm-bloquear="${o.id}" data-bloquear="${o.bloqueado ? '0' : '1'}">${o.bloqueado ? 'Desbloquear' : 'Bloquear'}</button>
                <button class="botao secundario" data-adm-troca="${o.id}">Liberar troca de aparelho</button></div>
                <label>Aparelhos permitidos <input type="number" min="1" max="5" value="${o.aparelhos}" data-adm-limite="${o.id}"></label>
-               <div class="botoes"><button class="botao secundario" data-adm-permissao="${o.id}">Salvar permissão</button></div>` : ''}
+               <div class="botoes"><button class="botao secundario" data-adm-permissao="${o.id}">Salvar permissão</button></div>`}
                </div>`;
+        const cardAmostra = a => `<div class="aviso"><p>📖 <strong>${esc(a.nome || a.email)}</strong><br>
+               ${a.nome ? esc(a.email) + '<br>' : ''}Amostra grátis · capítulo 1${dataPt(a) ? ' · ' + dataPt(a) : ''}</p></div>`;
         $('#painel-dono').innerHTML = resp.ok && d.valid
-          ? `<p><strong>${aprovadas.length}</strong> venda(s) aprovada(s) · <strong>R$ ${receita.toFixed(2).replace('.', ',')}</strong> · ${pendentes.length} aguardando pagamento</p>
-             <p>Testes e o seu acesso de dono não entram na receita.</p>
+          ? `<p><strong>${vendas.length}</strong> venda(s) aprovada(s) · <strong>R$ ${receita.toFixed(2).replace('.', ',')}</strong></p>
              <h3>Gerar código de acesso</h3>
              <label for="adm-email">E-mail de quem recebe</label>
              <input id="adm-email" type="email" autocomplete="off">
@@ -829,13 +834,17 @@ function meusEbooks() {
              <input id="adm-aparelhos" type="number" min="1" max="5" value="1">
              <div class="botoes"><button class="botao" id="adm-gerar">Gerar código</button></div>
              <div id="adm-resultado"></div>
-             <h3>Vendas aprovadas</h3>
-             ${aprovadas.length ? aprovadas.map(o => card(o, true)).join('') : '<p>Nenhuma venda aprovada ainda.</p>'}
-             ${pendentes.length ? `<h3>Aguardando pagamento</h3><p>Pedido criado no checkout, ainda sem acesso. O mesmo e-mail repetido é tentativa de compra repetida, não venda duplicada.</p>${pendentes.map(o => card(o, false)).join('')}` : ''}
-             ${encerrados.length ? `<h3>Encerrados</h3><p>Reembolso ou cancelamento encerra o acesso; não há desbloqueio.</p>${encerrados.map(o => card(o, false)).join('')}` : ''}
-             ${donoAprovado ? `<h3>Seu acesso de dono</h3>${card(donoAprovado, false)}${donoPendentes ? `<p>${donoPendentes} pedido(s) pendente(s) no seu e-mail, de testes de compra — sem efeito.</p>` : ''}` : ''}
-             ${testes.length ? `<details><summary>Registros de teste (${testes.length}) — fora das vendas</summary>${testes.map(o => card(o, false)).join('')}</details>` : ''}`
+             <h3>Acessos aprovados (${acessos.length})</h3>
+             ${acessos.length ? acessos.map(card).join('') : '<p>Nenhum acesso aprovado ainda.</p>'}
+             <h3>E-mails da amostra (${amostra.length})</h3>
+             ${d.amostra_erro ? '<p>Não foi possível carregar a lista da amostra agora.</p>'
+               : amostra.length ? amostra.map(cardAmostra).join('')
+               : '<p>Nenhum e-mail de amostra ainda. Se a lista não carregar, republique a função escuta-login-code atualizada.</p>'}`
           : '<p>Não foi possível carregar. Entre de novo com seu código.</p>';
+        document.querySelectorAll('[data-adm-ver-codigo]').forEach(b => b.onclick = () => {
+          const caixa = document.getElementById('codigo-' + b.dataset.admVerCodigo);
+          if (caixa) { caixa.hidden = !caixa.hidden; b.textContent = caixa.hidden ? 'Ver código de acesso' : 'Ocultar código'; }
+        });
         const gerar = $('#adm-gerar');
         if (gerar) gerar.onclick = async () => {
           const email = $('#adm-email').value.trim().toLowerCase();
@@ -843,13 +852,20 @@ function meusEbooks() {
           gerar.disabled = true; gerar.textContent = 'Gerando…';
           const { resp, d } = await chamarAdmin({ action: 'admin_generate', email,
             name: $('#adm-nome').value.trim(), device_limit: +$('#adm-aparelhos').value || 1 });
-          $('#adm-resultado').innerHTML = resp.ok && d.valid
-            ? `<div class="aviso"><p><strong>Código gerado para ${d.email}</strong> · ${d.aparelhos} aparelho(s)</p>
+          if (resp.ok && d.valid) {
+            await carregarPainel();
+            const caixa = $('#adm-resultado');
+            if (caixa) caixa.innerHTML = `<div class="aviso"><p><strong>Código gerado para ${esc(d.email)}</strong> · ${d.aparelhos} aparelho(s)</p>
+               <label>Código de acesso</label>
+               <input readonly value="${esc(d.codigo)}" onclick="this.select()">
                <label>Link de acesso (envie para a pessoa)</label>
-               <input readonly value="${d.link}" onclick="this.select()">
-               <p>A pessoa também pode entrar em Meus e-books com o código enviado ao e-mail dela.</p></div>`
-            : '<p>Não foi possível gerar. Confira e tente de novo.</p>';
-          gerar.disabled = false; gerar.textContent = 'Gerar código';
+               <input readonly value="${esc(d.link)}" onclick="this.select()">
+               <p>A pessoa também pode entrar em Meus e-books com o código enviado ao e-mail dela. O acesso já entrou na lista abaixo.</p></div>`;
+            toast('Código gerado.');
+          } else {
+            $('#adm-resultado').innerHTML = '<p>Não foi possível gerar. Se ainda não executou o SQL de correção no Supabase, execute e tente de novo.</p>';
+            gerar.disabled = false; gerar.textContent = 'Gerar código';
+          }
         };
         document.querySelectorAll('[data-adm-bloquear]').forEach(b => b.onclick = async () => {
           if (!confirm(b.dataset.bloquear === '1' ? 'Bloquear este acesso?' : 'Desbloquear este acesso?')) return;
