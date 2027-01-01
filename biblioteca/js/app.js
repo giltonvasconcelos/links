@@ -796,8 +796,30 @@ function meusEbooks() {
       btnPainel.disabled = true; btnPainel.textContent = 'Carregando…';
       try {
         const { resp, d } = await chamarAdmin({ action: 'admin' });
+        const pedidos = d.pedidos || [];
+        const ehTeste = o => /@(example\.com|testuser\.com|123\.com\.br)$/i.test(o.email || '') || /^test_user_/i.test(o.email || '');
+        const reais = pedidos.filter(o => !o.dono && !ehTeste(o));
+        const aprovadas = reais.filter(o => o.status === 'approved');
+        const pendentes = reais.filter(o => o.status === 'pending');
+        const encerrados = reais.filter(o => !['approved', 'pending'].includes(o.status));
+        const testes = pedidos.filter(ehTeste);
+        const donoAprovado = pedidos.find(o => o.dono && o.status === 'approved');
+        const donoPendentes = pedidos.filter(o => o.dono && o.status === 'pending').length;
+        const receita = aprovadas.reduce((t, o) => t + Number(o.valor || 0), 0);
+        const statusPt = { approved: 'Aprovado', pending: 'Aguardando pagamento', refunded: 'Reembolsado', cancelled: 'Cancelado', rejected: 'Recusado', charged_back: 'Estorno' };
+        const esc = t => String(t ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+        const dataPt = o => o.data ? new Date(o.data).toLocaleDateString('pt-BR') : '';
+        const card = (o, acoes) => `<div class="aviso"><p>${o.status === 'approved' && !o.bloqueado ? '✓' : '⛔'} <strong>${esc(o.nome || o.email)}</strong>${o.dono ? ' (dono)' : ''}<br>
+               ${o.nome ? esc(o.email) + '<br>' : ''}Esgotamento · ${Number(o.valor || 0) > 0 && !o.dono ? 'R$ ' + Number(o.valor).toFixed(2).replace('.', ',') : 'Cortesia'} · ${statusPt[o.status] || o.status}${o.status === 'approved' && o.bloqueado ? ' · BLOQUEADO' : ''}${dataPt(o) ? ' · ' + dataPt(o) : ''} · limite de ${o.aparelhos} aparelho(s)</p>
+               ${acoes ? `<div class="botoes">
+               <button class="botao secundario" data-adm-bloquear="${o.id}" data-bloquear="${o.bloqueado ? '0' : '1'}">${o.bloqueado ? 'Desbloquear' : 'Bloquear'}</button>
+               <button class="botao secundario" data-adm-troca="${o.id}">Liberar troca de aparelho</button></div>
+               <label>Aparelhos permitidos <input type="number" min="1" max="5" value="${o.aparelhos}" data-adm-limite="${o.id}"></label>
+               <div class="botoes"><button class="botao secundario" data-adm-permissao="${o.id}">Salvar permissão</button></div>` : ''}
+               </div>`;
         $('#painel-dono').innerHTML = resp.ok && d.valid
-          ? `<p><strong>${d.vendas_aprovadas}</strong> venda(s) aprovada(s) · <strong>R$ ${Number(d.receita_brl).toFixed(2).replace('.', ',')}</strong> · ${d.aparelhos_liberados} aparelho(s) liberado(s)</p>
+          ? `<p><strong>${aprovadas.length}</strong> venda(s) aprovada(s) · <strong>R$ ${receita.toFixed(2).replace('.', ',')}</strong> · ${pendentes.length} aguardando pagamento</p>
+             <p>Testes e o seu acesso de dono não entram na receita.</p>
              <h3>Gerar código de acesso</h3>
              <label for="adm-email">E-mail de quem recebe</label>
              <input id="adm-email" type="email" autocomplete="off">
@@ -807,15 +829,12 @@ function meusEbooks() {
              <input id="adm-aparelhos" type="number" min="1" max="5" value="1">
              <div class="botoes"><button class="botao" id="adm-gerar">Gerar código</button></div>
              <div id="adm-resultado"></div>
-             <h3>Compras e acessos</h3>
-             ${(d.pedidos || []).map(o => `<div class="aviso"><p>${o.bloqueado ? '⛔' : '✓'} <strong>${o.email}</strong>${o.dono ? ' (dono)' : ''}<br>
-               ${o.produto} · R$ ${Number(o.valor || 0).toFixed(2).replace('.', ',')} · ${o.status}${o.bloqueado ? ' · BLOQUEADO' : ''} · ${o.aparelhos} aparelho(s)</p>
-               ${o.dono ? '' : `<div class="botoes">
-               <button class="botao secundario" data-adm-bloquear="${o.id}" data-bloquear="${o.bloqueado ? '0' : '1'}">${o.bloqueado ? 'Desbloquear' : 'Bloquear'}</button>
-               <button class="botao secundario" data-adm-troca="${o.id}">Liberar troca de aparelho</button></div>
-               <label>Aparelhos permitidos <input type="number" min="1" max="5" value="${o.aparelhos}" data-adm-limite="${o.id}"></label>
-               <div class="botoes"><button class="botao secundario" data-adm-permissao="${o.id}">Salvar permissão</button></div>`}
-               </div>`).join('')}`
+             <h3>Vendas aprovadas</h3>
+             ${aprovadas.length ? aprovadas.map(o => card(o, true)).join('') : '<p>Nenhuma venda aprovada ainda.</p>'}
+             ${pendentes.length ? `<h3>Aguardando pagamento</h3><p>Pedido criado no checkout, ainda sem acesso. O mesmo e-mail repetido é tentativa de compra repetida, não venda duplicada.</p>${pendentes.map(o => card(o, false)).join('')}` : ''}
+             ${encerrados.length ? `<h3>Encerrados</h3><p>Reembolso ou cancelamento encerra o acesso; não há desbloqueio.</p>${encerrados.map(o => card(o, false)).join('')}` : ''}
+             ${donoAprovado ? `<h3>Seu acesso de dono</h3>${card(donoAprovado, false)}${donoPendentes ? `<p>${donoPendentes} pedido(s) pendente(s) no seu e-mail, de testes de compra — sem efeito.</p>` : ''}` : ''}
+             ${testes.length ? `<details><summary>Registros de teste (${testes.length}) — fora das vendas</summary>${testes.map(o => card(o, false)).join('')}</details>` : ''}`
           : '<p>Não foi possível carregar. Entre de novo com seu código.</p>';
         const gerar = $('#adm-gerar');
         if (gerar) gerar.onclick = async () => {

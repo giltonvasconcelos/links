@@ -1,7 +1,7 @@
 // Service worker público: só a casca do app. Nenhum conteúdo do livro vai no pacote;
 // capítulos e imagens chegam depois da validação, por URLs assinadas, e ficam
 // guardados neste aparelho no cache "escuta-conteudo-v1" para leitura offline.
-const CACHE = 'escuta-biblioteca-v24-painel-dono';
+const CACHE = 'escuta-biblioteca-v25-painel-limpo';
 const CACHE_CONTEUDO = 'escuta-conteudo-v1';
 const CASCA = ['./', 'index.html', 'css/app.css?v=20270101-painel-dono1', 'js/capas.js?v=20270101-painel-dono1', 'js/app.js?v=20270101-painel-dono1', 'manifest.webmanifest',
   'data/volumes.json', 'data/artigos.json', '/amorepsicanalise/icons/icon-192.png', '/amorepsicanalise/icons/icon-512.png'];
