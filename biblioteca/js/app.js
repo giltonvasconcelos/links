@@ -235,8 +235,15 @@ function telaContato() {
  <p class="sucesso" id="ct-status" role="status"></p>
  <button class="botao" type="submit" id="ct-enviar">Enviar mensagem</button>
  </form>
- <div class="botoes"><a class="botao secundario" href="#/biblioteca">Voltar à biblioteca</a>
- <a class="botao secundario" href="https://www.instagram.com/gilton__vasconcelos/" target="_blank" rel="noopener">Instagram</a></div>
+ <section class="redes-contato" aria-labelledby="redes-titulo">
+ <h2 id="redes-titulo">Redes sociais</h2>
+ <p>Acompanhe os conteúdos e fale pelos canais oficiais:</p>
+ <div class="redes-grade">
+ <a class="rede-card" href="https://www.instagram.com/gilton__vasconcelos/" target="_blank" rel="noopener" aria-label="Instagram de Gilton Vasconcelos, abre em nova aba"><span class="rede-icone" aria-hidden="true">◎</span><span><strong>Instagram</strong><small>@gilton__vasconcelos · psicanálise e saúde mental</small></span><span aria-hidden="true">›</span></a>
+ <a class="rede-card" href="https://facebook.com/gilton.leonice" target="_blank" rel="noopener" aria-label="Facebook de Gilton Bezerra de Vasconcelos, abre em nova aba"><span class="rede-icone" aria-hidden="true">f</span><span><strong>Facebook</strong><small>Gilton Bezerra de Vasconcelos · @gilton.leonice</small></span><span aria-hidden="true">›</span></a>
+ <a class="rede-card" href="https://www.youtube.com/@giltonvasconcelos9806" target="_blank" rel="noopener" aria-label="YouTube de Gilton Vasconcelos, abre em nova aba"><span class="rede-icone" aria-hidden="true">▶</span><span><strong>YouTube</strong><small>@giltonvasconcelos9806 · podcast Conexões e vídeos</small></span><span aria-hidden="true">›</span></a>
+ </div></section>
+ <div class="botoes"><a class="botao secundario" href="#/biblioteca">Voltar à biblioteca</a></div>
  </section>${menuInferior('contato')}`;
   const form = $('#form-contato-bib'), erro = $('#ct-erro'), status = $('#ct-status'), enviar = $('#ct-enviar');
   form.onsubmit = async e => {
