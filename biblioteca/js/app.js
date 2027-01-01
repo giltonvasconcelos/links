@@ -788,7 +788,8 @@ function meusEbooks() {
     const chamarAdmin = async dados => {
       const resp = await fetch(API + '/escuta-login-code', { method: 'POST',
         headers: { 'content-type': 'application/json' },
-        body: JSON.stringify({ access_token: tokenSalvo(), ...dados }) });
+        body: JSON.stringify({ access_token: tokenSalvo(),
+          email: localStorage.getItem('escuta-email') || 'vasconcelos.gilton@gmail.com', ...dados }) });
       return { resp, d: await resp.json().catch(() => ({})) };
     };
     const carregarPainel = async () => {
