@@ -784,20 +784,73 @@ function meusEbooks() {
  ${menuInferior('ebooks')}</section>`;
   ligarComuns(); atualizarBotoesInstalar(); window.scrollTo(0, 0);
   const btnPainel = $('#btn-painel-dono');
-  if (btnPainel) btnPainel.onclick = async () => {
-    btnPainel.disabled = true; btnPainel.textContent = 'Carregando…';
-    try {
+  if (btnPainel) {
+    const chamarAdmin = async dados => {
       const resp = await fetch(API + '/escuta-login-code', { method: 'POST',
         headers: { 'content-type': 'application/json' },
-        body: JSON.stringify({ action: 'admin', access_token: tokenSalvo() }) });
-      const d = await resp.json().catch(() => ({}));
-      $('#painel-dono').innerHTML = resp.ok && d.valid
-        ? `<p><strong>${d.vendas_aprovadas}</strong> venda(s) aprovada(s) · <strong>R$ ${Number(d.receita_brl).toFixed(2).replace('.', ',')}</strong> · ${d.aparelhos_liberados} aparelho(s) liberado(s)</p>
-           ${(d.pedidos || []).map(o => `<p>${o.status === 'approved' ? '✓' : '•'} ${o.produto} · ${o.email} · R$ ${Number(o.valor || 0).toFixed(2).replace('.', ',')} · ${o.status}</p>`).join('')}`
-        : '<p>Não foi possível carregar. Entre de novo com seu código.</p>';
-    } catch (_) { $('#painel-dono').innerHTML = '<p>Sem conexão agora. Tente de novo.</p>'; }
-    btnPainel.disabled = false; btnPainel.textContent = 'Ver vendas e acessos';
-  };
+        body: JSON.stringify({ access_token: tokenSalvo(), ...dados }) });
+      return { resp, d: await resp.json().catch(() => ({})) };
+    };
+    const carregarPainel = async () => {
+      btnPainel.disabled = true; btnPainel.textContent = 'Carregando…';
+      try {
+        const { resp, d } = await chamarAdmin({ action: 'admin' });
+        $('#painel-dono').innerHTML = resp.ok && d.valid
+          ? `<p><strong>${d.vendas_aprovadas}</strong> venda(s) aprovada(s) · <strong>R$ ${Number(d.receita_brl).toFixed(2).replace('.', ',')}</strong> · ${d.aparelhos_liberados} aparelho(s) liberado(s)</p>
+             <h3>Gerar código de acesso</h3>
+             <label for="adm-email">E-mail de quem recebe</label>
+             <input id="adm-email" type="email" autocomplete="off">
+             <label for="adm-nome">Nome (opcional)</label>
+             <input id="adm-nome" autocomplete="off">
+             <label for="adm-aparelhos">Aparelhos permitidos</label>
+             <input id="adm-aparelhos" type="number" min="1" max="5" value="1">
+             <div class="botoes"><button class="botao" id="adm-gerar">Gerar código</button></div>
+             <div id="adm-resultado"></div>
+             <h3>Compras e acessos</h3>
+             ${(d.pedidos || []).map(o => `<div class="aviso"><p>${o.bloqueado ? '⛔' : '✓'} <strong>${o.email}</strong>${o.dono ? ' (dono)' : ''}<br>
+               ${o.produto} · R$ ${Number(o.valor || 0).toFixed(2).replace('.', ',')} · ${o.status}${o.bloqueado ? ' · BLOQUEADO' : ''} · ${o.aparelhos} aparelho(s)</p>
+               ${o.dono ? '' : `<div class="botoes">
+               <button class="botao secundario" data-adm-bloquear="${o.id}" data-bloquear="${o.bloqueado ? '0' : '1'}">${o.bloqueado ? 'Desbloquear' : 'Bloquear'}</button>
+               <button class="botao secundario" data-adm-troca="${o.id}">Liberar troca de aparelho</button></div>
+               <label>Aparelhos permitidos <input type="number" min="1" max="5" value="${o.aparelhos}" data-adm-limite="${o.id}"></label>
+               <div class="botoes"><button class="botao secundario" data-adm-permissao="${o.id}">Salvar permissão</button></div>`}
+               </div>`).join('')}`
+          : '<p>Não foi possível carregar. Entre de novo com seu código.</p>';
+        const gerar = $('#adm-gerar');
+        if (gerar) gerar.onclick = async () => {
+          const email = $('#adm-email').value.trim().toLowerCase();
+          if (!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(email)) { toast('Informe um e-mail válido.'); return; }
+          gerar.disabled = true; gerar.textContent = 'Gerando…';
+          const { resp, d } = await chamarAdmin({ action: 'admin_generate', email,
+            name: $('#adm-nome').value.trim(), device_limit: +$('#adm-aparelhos').value || 1 });
+          $('#adm-resultado').innerHTML = resp.ok && d.valid
+            ? `<div class="aviso"><p><strong>Código gerado para ${d.email}</strong> · ${d.aparelhos} aparelho(s)</p>
+               <label>Link de acesso (envie para a pessoa)</label>
+               <input readonly value="${d.link}" onclick="this.select()">
+               <p>A pessoa também pode entrar em Meus e-books com o código enviado ao e-mail dela.</p></div>`
+            : '<p>Não foi possível gerar. Confira e tente de novo.</p>';
+          gerar.disabled = false; gerar.textContent = 'Gerar código';
+        };
+        document.querySelectorAll('[data-adm-bloquear]').forEach(b => b.onclick = async () => {
+          if (!confirm(b.dataset.bloquear === '1' ? 'Bloquear este acesso?' : 'Desbloquear este acesso?')) return;
+          await chamarAdmin({ action: 'admin_block', order_id: b.dataset.admBloquear, block: b.dataset.bloquear === '1' });
+          carregarPainel();
+        });
+        document.querySelectorAll('[data-adm-troca]').forEach(b => b.onclick = async () => {
+          if (!confirm('Liberar a troca de aparelho? O aparelho atual perde o acesso.')) return;
+          await chamarAdmin({ action: 'admin_reset_devices', order_id: b.dataset.admTroca });
+          toast('Troca de aparelho liberada.');
+        });
+        document.querySelectorAll('[data-adm-permissao]').forEach(b => b.onclick = async () => {
+          const campo = document.querySelector(`[data-adm-limite="${b.dataset.admPermissao}"]`);
+          await chamarAdmin({ action: 'admin_permission', order_id: b.dataset.admPermissao, device_limit: +campo.value || 1 });
+          toast('Permissão salva.'); carregarPainel();
+        });
+      } catch (_) { $('#painel-dono').innerHTML = '<p>Sem conexão agora. Tente de novo.</p>'; }
+      btnPainel.disabled = false; btnPainel.textContent = 'Ver vendas e acessos';
+    };
+    btnPainel.onclick = carregarPainel;
+  }
   const form = $('#form-login'); if (!form) return;
   let etapa = 'email';
   form.onsubmit = async e => {
