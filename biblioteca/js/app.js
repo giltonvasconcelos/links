@@ -387,7 +387,7 @@ function telaLivros() {
  <article class="card-livro"><span class="selo">Em preparação · 2027</span>
  <h2>O Sistema Emocional Humano</h2>
  <p>Livro de reflexões sobre a existência: 69 capítulos sobre as emoções que nos movem — amizade, amor, medo, alegria — em linguagem simples. Em revisão; lançamento previsto para março de 2027.</p>
- <div class="botoes"><a class="botao" href="#/artigo/o-sistema-emocional-humano">Conhecer o livro</a>
+ <div class="botoes"><a class="botao" href="https://giltonvasconcelos.github.io/amorepsicanalise/artigos/o-sistema-emocional-humano/">Conhecer o livro no site</a>
  <button class="botao secundario" disabled>Em breve</button></div>
  ${blocoContato('Livro e e-books')}</article>
  ${menuInferior('livros')}`;
